@@ -87,16 +87,9 @@ class ExerciseSet {
   /// Whether [value] is reps or seconds, as stored with the set.
   final MeasuredIn measuredIn;
 
-  /// When the set was done on the clock, if the user typed it in. Null
-  /// means "when it was logged" (see [doneAt]).
+  /// When the set was done on the clock, if typed in (by another tool or
+  /// a later version). Null means when it was logged.
   final ClockTime? time;
-
-  /// When the set was done, as shown: [time] if typed in, else the
-  /// local time it was logged.
-  ClockTime get doneAt {
-    final logged = loggedAtUtc.toLocal();
-    return time ?? ClockTime(logged.hour, logged.minute);
-  }
 
   /// Added weight in kilograms, or null for body weight only.
   final double? weightKg;

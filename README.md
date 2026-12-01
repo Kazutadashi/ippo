@@ -74,8 +74,7 @@ goals, and log your weight there too.
 seconds, each with an optional goal: how many sets of how many reps,
 and the days of the week you plan it (such as "Saturdays, 3 × 20"). On
 those days it comes first, with a box for each planned set. Type in
-what you actually did, set by set. Each set can also hold a weight, a
-time and a note. Your daily steps go here as well.
+what you actually did, set by set. Your daily steps go here as well.
 
 **Sleep.** Note when you woke up and when you went to bed. "Going to bed
 now" fills in the time for you. Naps go here too, and last night shows

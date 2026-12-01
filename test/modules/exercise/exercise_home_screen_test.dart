@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// Checks the exercise screens: the tracker (the Exercise tab), where
-/// sets are typed into fields; one exercise's day as a table; the
-/// builder; and the list of exercises.
+/// sets are typed into fields; the builder; and the list of exercises.
 library;
 
 import 'dart:io';
@@ -15,7 +14,6 @@ import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
 import 'package:ippo/modules/exercise/exercise_goal.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
-import 'package:ippo/modules/exercise/screens/exercise_day_screen.dart';
 import 'package:ippo/modules/exercise/screens/exercise_form_screen.dart';
 import 'package:ippo/modules/exercise/screens/exercise_home_screen.dart';
 import 'package:ippo/modules/exercise/screens/exercise_list_screen.dart';
@@ -257,40 +255,12 @@ void main() {
     expect(currentLog().setsOn(todayDate, ids['Push-up']!), hasLength(1));
   });
 
-  group('day table', () {
-    testWidgets('every attribute of a set is shown and editable', (
-      tester,
-    ) async {
-      final ids = await setUpExercises(
-        tester,
-        ['Push-up'],
-        todaysSets: {
-          'Push-up': [10, 8],
-        },
-        screen: (ids) => ExerciseDayScreen(
-          appState: appState,
-          exerciseId: ids['Push-up']!,
-          day: today(),
-        ),
-      );
-
-      expect(find.text('Reps'), findsOneWidget);
-      expect(find.text('Weight (kg)'), findsOneWidget);
-      expect(find.text('Time'), findsOneWidget);
-      // Two saved sets (value and weight each) and the new set's field.
-      expect(find.byType(TextField), findsNWidgets(5));
-
-      // Weight of set 2.
-      await typeAndLeave(tester, find.byType(TextField).at(3), '5');
-      expect(currentLog().setsOn(todayDate, ids['Push-up']!)[1].weightKg, 5);
-
-      // A new set in the empty row.
-      await typeAndLeave(tester, find.byType(TextField).last, '7');
-      expect(
-        currentLog().setsOn(todayDate, ids['Push-up']!).map((s) => s.value),
-        [10, 8, 7],
-      );
-    });
+  testWidgets('an exercise\'s name opens its form directly', (tester) async {
+    await setUpExercises(tester, ['Push-up']);
+    await tester.tap(find.text('Push-up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Per set'), findsOneWidget);
+    expect(find.text('Delete exercise'), findsOneWidget);
   });
 
   group('builder', () {

@@ -14,7 +14,6 @@ import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../exercise.dart';
 import '../exercise_log.dart';
-import 'exercise_day_screen.dart';
 import 'exercise_form_screen.dart';
 import 'exercise_list_screen.dart';
 import 'set_fields.dart';
@@ -138,8 +137,8 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     );
   }
 
-  /// One exercise: its name, its goal (or its unit), a › to its sets
-  /// for the day, and the set fields.
+  /// One exercise: its name, its goal (or its unit) and a pencil, which
+  /// together open the exercise's form; then the set fields.
   Widget _row(
     ExerciseLog log,
     Exercise exercise,
@@ -158,31 +157,37 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(exercise.name, style: textTheme.titleMedium),
-              ),
-              Text(
-                sameUnit
-                    ? goal.describe()
-                    : (exercise.measuredIn == MeasuredIn.reps
-                          ? 'reps'
-                          : 'seconds'),
-                style: textTheme.bodyMedium?.copyWith(color: muted),
-              ),
-              IconButton(
-                tooltip: 'Sets of ${exercise.name}',
-                icon: const Icon(Icons.chevron_right),
-                onPressed: () => _open(
-                  ExerciseDayScreen(
-                    appState: widget.appState,
-                    exerciseId: exercise.id,
-                    day: shownDay,
+          // The name, goal and pencil open the exercise itself: one
+          // press, one level.
+          InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => _open(
+              ExerciseFormScreen(appState: widget.appState, exercise: exercise),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(exercise.name, style: textTheme.titleMedium),
+                ),
+                Text(
+                  sameUnit
+                      ? goal.describe()
+                      : (exercise.measuredIn == MeasuredIn.reps
+                            ? 'reps'
+                            : 'seconds'),
+                  style: textTheme.bodyMedium?.copyWith(color: muted),
+                ),
+                const SizedBox(width: Spacing.small),
+                Tooltip(
+                  message: 'Edit ${exercise.name}',
+                  child: SizedBox(
+                    width: 48,
+                    height: 48,
+                    child: Icon(Icons.edit_outlined, color: muted, size: 20),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           SetFields(
             appState: widget.appState,

@@ -10,7 +10,6 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ippo/core/module.dart';
 import 'package:ippo/core/app_state.dart';
-import 'package:ippo/core/clock_time.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
@@ -150,31 +149,17 @@ void main() {
     expect((await logFromDisk()).lastSetOf(pushUp.id)!.value, 8);
   });
 
-  test('changing, clearing and deleting a set', () async {
+  test('changing and deleting a set', () async {
     final pullUp = await createExercise('Pull-up', MeasuredIn.reps);
     await addSets(pullUp, day1, 5, 1);
     final set = currentLog().setsOn(day1, pullUp.id).single;
 
     await actions.setValue(set, 6);
-    await actions.setWeight(set, 10);
-    await actions.setTime(set, const ClockTime(7, 5));
-    await actions.setNote(set, '  Slow  ');
-    var changed = (await logFromDisk()).setsOn(day1, pullUp.id).single;
-    expect(changed.value, 6);
-    expect(changed.weightKg, 10);
-    expect(changed.time, const ClockTime(7, 5));
-    expect(changed.doneAt, const ClockTime(7, 5));
-    expect(changed.note, 'Slow');
+    expect((await logFromDisk()).setsOn(day1, pullUp.id).single.value, 6);
     expect(lastWrittenEvent()['data'], {
       'target_id': set.id,
-      'changes': {'note': 'Slow'},
+      'changes': {'reps': 6},
     });
-
-    await actions.setWeight(set, null);
-    await actions.setNote(set, '');
-    changed = (await logFromDisk()).setsOn(day1, pullUp.id).single;
-    expect(changed.weightKg, isNull);
-    expect(changed.note, isNull);
 
     await actions.deleteSet(set.id);
     expect((await logFromDisk()).setsOn(day1, pullUp.id), isEmpty);

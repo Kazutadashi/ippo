@@ -8,7 +8,6 @@
 library;
 
 import '../../core/app_state.dart';
-import '../../core/clock_time.dart';
 import '../../core/events/event.dart';
 import '../../core/number_input.dart';
 import 'exercise.dart';
@@ -141,20 +140,6 @@ class ExerciseActions {
   /// Changes the reps (or seconds) of [set], in the set's own unit.
   Future<Event> setValue(ExerciseSet set, int value) =>
       _changeSet(set, {_valueField(set.measuredIn): value});
-
-  /// Changes the added weight of [set]; null removes it.
-  Future<Event> setWeight(ExerciseSet set, double? weightKg) => _changeSet(
-    set,
-    {'weight_kg': weightKg == null ? null : jsonNumber(weightKg)},
-  );
-
-  /// Changes when [set] was done on the clock.
-  Future<Event> setTime(ExerciseSet set, ClockTime time) =>
-      _changeSet(set, {'time': '$time'});
-
-  /// Changes the note of [set]; empty removes it.
-  Future<Event> setNote(ExerciseSet set, String note) =>
-      _changeSet(set, {'note': note.trim().isEmpty ? null : note.trim()});
 
   Future<Event> _changeSet(ExerciseSet set, Map<String, Object?> changes) {
     return _write('set_changed', {'target_id': set.id, 'changes': changes});

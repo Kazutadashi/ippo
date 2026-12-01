@@ -444,10 +444,12 @@ Rules:
   column: "280 kcal".
 - Rows are in the order things happened.
 - Numbers that only make sense side by side, such as the sets of an
-  exercise, are **named one by one**: a row per set ("Set 1", "Set 2"),
-  each field labeled with its unit ("Reps", "+ kg"), and the last
-  session on one gray line above them, so it is plain what each number
-  is and whether the day went better.
+  exercise, sit **in one row of equal boxes**, one per set, with the
+  unit said once beside the name ("3 × 20 reps") and each box named for
+  screen readers ("Set 2, reps").
+- **No nested screens for details.** A thing opens at most one level
+  deep (an exercise's name opens its form); a detail that needs its own
+  screen to reach is left out until it is needed.
 - A **builder and a tracker** are kept apart where a thing has a plan.
   The thing is an object with attributes (an exercise's name, unit,
   description and goal), edited in one form laid out as a list: a label
