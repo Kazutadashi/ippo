@@ -8,6 +8,7 @@ import '../../core/app_state.dart';
 import '../../core/events/event.dart';
 import '../../core/events/things.dart';
 import 'nap.dart';
+import 'sleep_goal.dart';
 import 'sleep_moment.dart';
 
 /// The module's name in event files. Never change it.
@@ -22,6 +23,7 @@ class SleepLog {
   SleepLog({
     required this.moments,
     required this.naps,
+    this.goals = const [],
     required this.invalidCount,
   });
 
@@ -71,7 +73,26 @@ class SleepLog {
       }
     }
 
-    return SleepLog(moments: moments, naps: naps, invalidCount: invalidCount);
+    final goals = <SleepGoal>[];
+    for (final event in events) {
+      if (event.module != sleepModuleName ||
+          event.type != 'sleep_goal_recorded') {
+        continue;
+      }
+      final goal = SleepGoal.fromJson(event.data);
+      if (goal == null) {
+        invalidCount++;
+      } else {
+        goals.add(goal);
+      }
+    }
+
+    return SleepLog(
+      moments: moments,
+      naps: naps,
+      goals: goals,
+      invalidCount: invalidCount,
+    );
   }
 
   /// Every wake-up and bedtime recorded directly, including deleted ones,
@@ -80,6 +101,15 @@ class SleepLog {
 
   /// Every nap, including deleted ones, in the order they were made.
   final List<Nap> naps;
+
+  /// Every sleep goal, in the order recorded.
+  final List<SleepGoal> goals;
+
+  /// The sleep goal on [date], or null for none (never set, or removed).
+  SleepGoal? goalOn(String date) {
+    final goal = inEffectOn(goals, date, (goal) => goal.date);
+    return goal != null && goal.isSet ? goal : null;
+  }
 
   /// How many records were skipped because their data was not valid.
   final int invalidCount;

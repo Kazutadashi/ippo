@@ -447,7 +447,8 @@ Example: the four value types.
 This module logs exercise sets: how many reps of an exercise you did,
 or how long you held it; the steps walked each day; and optional goals
 (which days of the week an exercise is planned for, and how many sets
-of how many reps or seconds).
+of how many reps or seconds). It also keeps its part of a **full
+day** (see below): how much exercise counts, and a daily steps goal.
 
 ### Things in this module
 
@@ -457,6 +458,8 @@ of how many reps or seconds).
 | set | `set_recorded` | yes | yes |
 | steps | `steps_recorded` | yes | yes |
 | goal | `goal_recorded` | no (record again instead) | no (record one without `sets`) |
+| day goal | `day_goal_recorded` | no (record again instead) | no (record one without `rule`) |
+| steps goal | `steps_goal_recorded` | no (record again instead) | no (record one without `steps`) |
 
 ### `exercise_created`
 
@@ -558,6 +561,54 @@ particular day from 1 February 2027; then the goal removed from 1 March
 "data":{"exercise_id":"019a8e20-...","date":"2027-02-01","sets":3,"reps":20}
 "data":{"exercise_id":"019a8e20-...","date":"2027-03-01"}
 ```
+
+### A full day
+
+A **full day** is one where every goal that counts that day is met:
+the calorie limit (Food, `energy_target_recorded` under "Module:
+body"), every habit due, the exercise rule below, the steps goal, and
+the sleep goal (under "Module: sleep"). The app shows it as a thin bar
+on Home. Like every goal here, it is a plan, never a result: whether a
+day was full is worked out when shown and never stored, and each day is
+judged by the goals in effect on it.
+
+### `day_goal_recorded`
+
+How much exercise a full day needs, from a day on.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `date` | date | The first day it applies to. |
+| `rule` | string, optional | `"all_planned"`: every set planned for the day (see `goal_recorded`), each reaching its goal's reps or seconds. `"at_least"`: at least `sets` sets of any exercise that day. Missing means exercise is not part of a full day. |
+| `sets` | integer | With `"at_least"` only: how many sets, 1 to 500. |
+
+Before any is recorded, the app uses `"all_planned"`. Under it, a day
+with nothing planned has no exercise goal. As with goals, the rule on a
+day is the one with the latest `date` on or before it; of two with the
+same `date`, the one recorded last.
+
+Example: every planned set from 1 November 2026; at least one set a day
+("no zero days") from 1 December; exercise left out from 1 January
+2027.
+
+```json
+"data":{"date":"2026-11-01","rule":"all_planned"}
+"data":{"date":"2026-12-01","rule":"at_least","sets":1}
+"data":{"date":"2027-01-01"}
+```
+
+### `steps_goal_recorded`
+
+The daily steps goal, from a day on.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `date` | date | The first day it applies to. |
+| `steps` | integer, optional | Steps a day, 1 to 200,000. Missing means "no goal" (the goal was removed). |
+
+The goal on a day is the one with the latest `date` on or before it; of
+two with the same `date`, the one recorded last. A day without steps
+logged has not met it.
 
 ## 10. Module: food
 
@@ -799,7 +850,7 @@ switches come from different devices.
 `module` is `"sleep"`.
 
 This module records when you woke up and went to bed each day, and
-naps.
+naps, and keeps an optional sleep goal: in bed by a time, up by a time.
 
 A **day** runs from waking up to going to bed. Going to bed at 01:00
 still ends the day before, because you have not slept yet. So every
@@ -815,6 +866,7 @@ that day's wake-up; it is worked out, never stored.
 | woke up | `woke_up_recorded` | yes | yes |
 | went to bed | `went_to_bed_recorded` | yes | yes |
 | nap | `nap_recorded` | yes | yes |
+| sleep goal | `sleep_goal_recorded` | no (record again instead) | no (record one without either time) |
 
 ### `woke_up_recorded` and `went_to_bed_recorded`
 
@@ -852,6 +904,33 @@ One nap.
 To change the times, `nap_changed` gives new `started_at` and
 `ended_at`. To move a nap logged on the wrong day, it also gives a new
 `date`.
+
+### `sleep_goal_recorded`
+
+The sleep goal of a full day (see "A full day" under "Module:
+exercise"), from a day on: in bed by a time the night before a day, and
+up by a time that morning.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `date` | date | The first day it applies to. |
+| `bed_by` | time of day, optional | The latest bedtime, such as `"23:00"`. |
+| `up_by` | time of day, optional | The latest wake-up, such as `"07:00"`. |
+
+Without either, the goal was removed. A day meets the goal when the
+bedtime of the day before (`went_to_bed_recorded`) is no later than
+`bed_by`, and its wake-up no later than `up_by`, by the clock time in
+their timestamps. Times compare as a day runs, from 05:00 to 05:00:
+a bedtime of 00:30 is later than 23:00. A time not logged has not met
+it. As with the other goals, the goal on a day is the one with the
+latest `date` on or before it; of two with the same `date`, the one
+recorded last.
+
+Example: in bed by 23:00 and up by 07:00 from 1 November 2026.
+
+```json
+"type":"sleep_goal_recorded", "data":{"date":"2026-11-01","bed_by":"23:00","up_by":"07:00"}
+```
 
 ### Time zones
 
@@ -974,7 +1053,9 @@ module, a backup, changes, deletions, a cleared habit day, a bedtime
 after midnight, a time zone change, exercise goals that change, tie
 on a date and are removed, a goal planned on no day, an exercise whose
 unit changed between two sets and that was then deleted (its sets
-stay), and a set with a typed-in time. The app's tests
+stay), a set with a typed-in time, and full-day goals (steps, exercise
+and sleep) that change and are removed, judged against a bedtime after
+midnight. The app's tests
 (`test/example_data_test.dart`) and the Python package's tests
 (`python/tests/`) both check what a correct reader gets from it, such as
 "6 h 45 min of sleep before 2 March". A reader that gets the same

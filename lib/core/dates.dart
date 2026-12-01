@@ -240,3 +240,27 @@ String describeToday(DateTime day) {
   ];
   return '${weekdays[day.weekday - 1]}, ${day.day} ${months[day.month - 1]}';
 }
+
+/// Of [records] that each apply from a day on (such as goals), the one
+/// that applies on [date] (`YYYY-MM-DD`): the one with the latest start
+/// on or before it, and of two with the same start, the later in
+/// [records] (the one recorded last). Null if none starts by then. So a
+/// new record never changes the days before it.
+T? inEffectOn<T>(
+  Iterable<T> records,
+  String date,
+  String Function(T record) startOf,
+) {
+  T? found;
+  String? foundStart;
+  for (final record in records) {
+    final start = startOf(record);
+    // Dates as YYYY-MM-DD sort as text.
+    final applies = start.compareTo(date) <= 0;
+    if (applies && (foundStart == null || start.compareTo(foundStart) >= 0)) {
+      found = record;
+      foundStart = start;
+    }
+  }
+  return found;
+}

@@ -8,9 +8,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/dates.dart';
+import '../../core/clock_time.dart';
 import '../../core/module.dart';
 import '../../core/widgets/moon_icon.dart';
+import 'screens/sleep_goal_fields.dart';
 import 'screens/sleep_screen.dart';
+import 'sleep_goal.dart';
 import 'nap.dart';
 import 'time_span_bar.dart';
 import 'sleep_moment.dart';
@@ -36,6 +39,38 @@ class SleepModule extends IppoModule {
   /// moons are thin or lopsided at small sizes.
   @override
   Widget buildIcon() => const MoonIcon();
+
+  /// In bed by a time the night before, and up by a time that morning,
+  /// when a goal is set: each half done is half the goal.
+  @override
+  List<DayGoal> dayGoals(AppState appState, DateTime day) {
+    final log = SleepLog.of(appState);
+    final date = formatDate(day);
+    final goal = log.goalOn(date);
+    final editor = SleepGoalFields(appState: appState);
+    if (goal == null) {
+      return [DayGoal(title: 'Sleep', icon: buildIcon(), editor: editor)];
+    }
+    final bedtime = log.bedtimeOf(formatDate(addDays(day, -1)))?.clock;
+    final wakeUp = log.wakeUpOn(date)?.clock;
+    final bedBy = goal.bedBy;
+    final upBy = goal.upBy;
+    // Each part of the goal: whether it was met (not logged is not met).
+    final parts = [
+      if (bedBy != null) bedtime != null && isNoLaterThan(bedtime, bedBy),
+      if (upBy != null) wakeUp != null && isNoLaterThan(wakeUp, upBy),
+    ];
+    final met = parts.where((isMet) => isMet).length;
+    return [
+      DayGoal(
+        title: 'Sleep',
+        icon: buildIcon(),
+        progress: progressOf(met, parts.length),
+        status: _sleepStatus(bedtime, wakeUp),
+        editor: editor,
+      ),
+    ];
+  }
 
   /// The sleep the night before [day], drawn as a bar from bedtime to
   /// waking up; then how long you have been awake (or naps), and the
@@ -199,4 +234,19 @@ class _SleepBar extends StatelessWidget {
           'Bed at ${bedtime.clock.shown}, woke at ${wakeUp.clock.shown}',
     );
   }
+}
+
+/// The night's times in short, such as `23:40 to 06:50`, or what is
+/// missing, as on the Sleep tile.
+String _sleepStatus(ClockTime? bedtime, ClockTime? wakeUp) {
+  if (bedtime == null && wakeUp == null) {
+    return 'Not logged yet';
+  }
+  if (bedtime == null) {
+    return 'Bedtime not logged';
+  }
+  if (wakeUp == null) {
+    return 'Wake-up not logged';
+  }
+  return '${bedtime.shown} to ${wakeUp.shown}';
 }

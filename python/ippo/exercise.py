@@ -167,3 +167,48 @@ def steps(events):
     result = result.drop_duplicates("date", keep="last")
     result["steps"] = result["steps"].astype(int)
     return result.reset_index(drop=True)
+
+
+def exercise_day_goals(events):
+    """One row per rule for how much exercise a full day needs, in the
+    order recorded (``day_goal_recorded``). The rule on a day is the last
+    row with ``date`` on or before it; before any row, the app uses
+    ``all_planned``.
+
+    Columns: ``date`` (the first day it applies to), ``rule``
+    (``all_planned``: every planned set at its goal; ``at_least``: at
+    least ``sets`` sets of any exercise; empty: exercise is not part of a
+    full day), ``sets`` (with ``at_least`` only), ``recorded_utc``.
+    """
+    return _dated_settings(events, "day_goal_recorded", ["rule", "sets"], numbers=["sets"])
+
+
+def steps_goals(events):
+    """One row per daily steps goal set, in the order recorded
+    (``steps_goal_recorded``). The goal on a day is the last row with
+    ``date`` on or before it.
+
+    Columns: ``date`` (the first day it applies to), ``steps`` (empty
+    when the goal was removed), ``recorded_utc``.
+    """
+    return _dated_settings(events, "steps_goal_recorded", ["steps"], numbers=["steps"])
+
+
+def _dated_settings(events, event_type, fields, numbers=()):
+    """The ``event_type`` events of this module as a table: ``date``,
+    then ``fields`` from the event's data (empty when missing), then
+    ``recorded_utc``. ``numbers`` are made numeric."""
+    of_type = events[(events["module"] == "exercise") & (events["type"] == event_type)]
+    rows = [
+        {
+            "date": event.data.get("date"),
+            **{field: event.data.get(field) for field in fields},
+            "recorded_utc": event.recorded_utc,
+        }
+        for event in of_type.itertuples(index=False)
+    ]
+    result = table(rows, ["date", *fields, "recorded_utc"])
+    result["date"] = as_dates(result["date"])
+    for column in numbers:
+        result[column] = pd.to_numeric(result[column], errors="coerce")
+    return result.dropna(subset=["date"]).reset_index(drop=True)

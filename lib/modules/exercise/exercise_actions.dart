@@ -10,6 +10,7 @@ library;
 import '../../core/app_state.dart';
 import '../../core/events/event.dart';
 import '../../core/number_input.dart';
+import 'day_goals.dart';
 import 'exercise.dart';
 import 'exercise_goal.dart';
 import 'exercise_log.dart';
@@ -166,6 +167,29 @@ class ExerciseActions {
     return _write('steps_changed', {
       'target_id': existing.id,
       'changes': {'steps': steps},
+    });
+  }
+
+  /// Sets how much exercise a full day needs, from [date] on: [rule],
+  /// with [sets] for "at least"; a null [rule] leaves exercise out of a
+  /// full day.
+  Future<Event> setDayGoal({
+    required String date,
+    required ExerciseDayRule? rule,
+    int? sets,
+  }) {
+    return _write('day_goal_recorded', {
+      'date': date,
+      if (rule != null) 'rule': rule.jsonName,
+      if (rule == ExerciseDayRule.atLeast) 'sets': sets ?? 1,
+    });
+  }
+
+  /// Sets the daily steps goal from [date] on; null removes it.
+  Future<Event> setStepsGoal({required String date, required int? steps}) {
+    return _write('steps_goal_recorded', {
+      'date': date,
+      if (steps != null) 'steps': steps,
     });
   }
 

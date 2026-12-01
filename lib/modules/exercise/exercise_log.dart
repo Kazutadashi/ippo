@@ -7,6 +7,7 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/events/event.dart';
 import '../../core/events/things.dart';
+import 'day_goals.dart';
 import 'exercise.dart';
 import 'exercise_goal.dart';
 import 'exercise_set.dart';
@@ -23,6 +24,8 @@ class ExerciseLog {
     required this.sets,
     required this.steps,
     required this.goals,
+    this.dayGoals = const [],
+    this.stepsGoals = const [],
     required this.invalidCount,
   });
 
@@ -69,15 +72,34 @@ class ExerciseLog {
     }
 
     final goals = <GoalRecord>[];
+    final dayGoals = <ExerciseDayGoal>[];
+    final stepsGoals = <StepsGoal>[];
     for (final event in events) {
-      if (event.module != exerciseModuleName || event.type != 'goal_recorded') {
+      if (event.module != exerciseModuleName) {
         continue;
       }
-      final record = _readGoal(event.data);
-      if (record == null) {
-        invalidCount++;
-      } else {
-        goals.add(record);
+      final data = event.data;
+      if (event.type == 'goal_recorded') {
+        final record = _readGoal(data);
+        if (record == null) {
+          invalidCount++;
+        } else {
+          goals.add(record);
+        }
+      } else if (event.type == 'day_goal_recorded') {
+        final goal = ExerciseDayGoal.fromJson(data);
+        if (goal == null) {
+          invalidCount++;
+        } else {
+          dayGoals.add(goal);
+        }
+      } else if (event.type == 'steps_goal_recorded') {
+        final goal = StepsGoal.fromJson(data);
+        if (goal == null) {
+          invalidCount++;
+        } else {
+          stepsGoals.add(goal);
+        }
       }
     }
 
@@ -86,6 +108,8 @@ class ExerciseLog {
       sets: sets,
       steps: steps,
       goals: goals,
+      dayGoals: dayGoals,
+      stepsGoals: stepsGoals,
       invalidCount: invalidCount,
     );
   }
@@ -131,6 +155,22 @@ class ExerciseLog {
     }
     return found?.goal;
   }
+
+  /// Every rule for how much exercise a full day needs, in the order
+  /// recorded.
+  final List<ExerciseDayGoal> dayGoals;
+
+  /// Every daily steps goal, in the order recorded.
+  final List<StepsGoal> stepsGoals;
+
+  /// The rule for how much exercise a full day needs on [date]: the one
+  /// in effect then, or [defaultExerciseDayGoal] before any was set.
+  ExerciseDayGoal dayGoalOn(String date) =>
+      inEffectOn(dayGoals, date, (goal) => goal.date) ?? defaultExerciseDayGoal;
+
+  /// The steps goal on [date], or null for none.
+  int? stepsGoalOn(String date) =>
+      inEffectOn(stepsGoals, date, (goal) => goal.date)?.steps;
 
   /// How many things were skipped because their data was not valid.
   final int invalidCount;

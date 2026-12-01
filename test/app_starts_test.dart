@@ -11,6 +11,7 @@ import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/dates.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/core/today_screen.dart';
+import 'package:ippo/core/widgets/day_goals_bar.dart';
 import 'package:ippo/core/widgets/day_bar.dart';
 import 'package:ippo/core/widgets/info_tile.dart';
 import 'package:ippo/core/widgets/lately_card.dart';
@@ -119,7 +120,7 @@ void main() {
     expect(find.text('No sets yet'), findsOneWidget);
     expect(find.byType(WeekGrid), findsNothing);
     // Everything tappable is the gear, the Charts button, the day bar,
-    // or a tile (which opens its tab).
+    // the day goals bar, or a tile (which opens its tab).
     bool isTappable(Widget widget) =>
         widget is ButtonStyleButton || widget is InkWell;
     final tappable = find.descendant(
@@ -129,7 +130,10 @@ void main() {
     final expected = find.descendant(
       of: find.byWidgetPredicate(
         (widget) =>
-            widget is IconButton || widget is DayBar || widget is HomeTileCard,
+            widget is IconButton ||
+            widget is DayBar ||
+            widget is HomeTileCard ||
+            widget is DayGoalsBar,
       ),
       matching: find.byWidgetPredicate(isTappable),
     );

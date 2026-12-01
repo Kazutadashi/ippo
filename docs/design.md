@@ -126,7 +126,20 @@ the gear sit on its clear sky, and nothing else is drawn on it, so no
 button needs a dark backing to be read. Under it, on the page, the date
 ("Wednesday, 18 Nov") and the day bar sit in the same row as on every
 tab (`DayRow`; on a phone narrower than 400 the date is short: "Sat 21
-Nov"). On a tall phone the landscape grows (up to 160 more) to take
+Nov"). Between the landscape and the date, a **thin bar**
+(`DayGoalsBar`, 4 high in a 24-high press area) shows how much of the
+day's goals is done: one segment per goal that counts that day (the
+calorie limit, every habit due, the exercise, steps, sleep; see
+`IppoModule.dayGoals`), each filled as far as that goal is along, so a
+glance shows what is still open. Pressing it opens **Day goals**: one
+card per goal with how far along it is ("6,240 of 8,000", a check once
+met) and its fields, which save by themselves from today on. When
+every goal that counts is met, the day is **full** and the page itself
+changes, not the landscape: the segments join into one gold bar, every
+accent on the page turns gold and the cards get a thin gold edge
+(`fullDayTheme`). The first time a day becomes full, a glint runs
+along the bar and sparkles fly off it, once (not with reduced motion).
+On a tall phone the landscape grows (up to 160 more) to take
 the room the page would leave empty, so Home ends at the tab bar; it
 is measured after layout. Then the **week grid**, and under it **one tile per module** in a grid,
 two per row (one per row with large text, up to four on a wide

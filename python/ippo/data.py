@@ -93,6 +93,14 @@ class IppoData:
         """See :func:`ippo.exercise.steps`."""
         return self._table(exercise.steps)
 
+    def exercise_day_goals(self):
+        """See :func:`ippo.exercise.exercise_day_goals`."""
+        return self._table(exercise.exercise_day_goals)
+
+    def steps_goals(self):
+        """See :func:`ippo.exercise.steps_goals`."""
+        return self._table(exercise.steps_goals)
+
     def weights(self):
         """See :func:`ippo.body.weights`."""
         return self._table(body.weights)
@@ -116,6 +124,10 @@ class IppoData:
     def naps(self):
         """See :func:`ippo.sleep.naps`."""
         return self._table(sleep.naps)
+
+    def sleep_goals(self):
+        """See :func:`ippo.sleep.sleep_goals`."""
+        return self._table(sleep.sleep_goals)
 
     def daily(self):
         """See :func:`ippo.daily.daily`."""
@@ -192,7 +204,8 @@ TABLE_NAMES = [
     "habits", "habit_entries", "habit_days",
     "foods", "food_entries", "food_days",
     "exercises", "sets", "exercise_days", "exercise_goals", "steps",
-    "sleep_days", "naps",
+    "exercise_day_goals", "steps_goals",
+    "sleep_days", "naps", "sleep_goals",
     "weights", "profile", "energy_targets", "nutrient_targets",
     "daily", "logging_activity", "devices",
 ]

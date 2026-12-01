@@ -8,6 +8,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/module.dart';
+import '../../core/save_or_show_error.dart';
+import '../../core/widgets/goal_number_field.dart';
+import '../body/body_actions.dart';
 import '../body/body_log.dart';
 import 'daily_references.dart';
 import 'screens/nutrient_bars.dart';
@@ -139,6 +142,28 @@ class FoodModule extends IppoModule {
     ];
   }
 
+  /// Staying at or under the calorie limit, when there is one. It is
+  /// met all day long until the day's food goes over, as the owner
+  /// chose: a day is judged by what was eaten, not by being finished.
+  @override
+  List<DayGoal> dayGoals(AppState appState, DateTime day) {
+    final date = formatDate(day);
+    final limit = BodyLog.of(appState).energyTargetOn(date);
+    final eaten = FoodDiary.of(appState).totalOn(date).energyKcal;
+    return [
+      DayGoal(
+        title: 'Food',
+        icon: Icon(icon),
+        progress: limit == null ? null : (eaten <= limit ? 1 : 0),
+        status: limit == null
+            ? null
+            : '${formatThousands(eaten.round())} of '
+                  '${formatEnergy(limit)}',
+        editor: _CalorieLimitField(appState: appState),
+      ),
+    ];
+  }
+
   /// Days with any food logged.
   @override
   Set<String> datesLogged(AppState appState) => {
@@ -222,4 +247,30 @@ TileRow? _lastMealRow(
     return TileRow('Last meal', showSavedTime(time));
   }
   return TileRow('Last meal', formatTimeAgo(elapsed));
+}
+
+/// The daily calorie limit, saved from today on when changed; empty for
+/// none. The same limit as on the Food page's goals screen.
+class _CalorieLimitField extends StatelessWidget {
+  const _CalorieLimitField({required this.appState});
+
+  final AppState appState;
+
+  @override
+  Widget build(BuildContext context) {
+    final todayDate = formatDate(today());
+    final limit = BodyLog.of(appState).energyTargetOn(todayDate);
+    return GoalNumberField(
+      label: 'Calorie limit',
+      suffix: 'kcal',
+      value: limit?.round(),
+      most: 10000,
+      onCommit: (kcal) => saveOrShowError(
+        context,
+        () =>
+            BodyActions(appState)
+                .setEnergyTarget(date: todayDate, energyKcal: kcal?.toDouble()),
+      ),
+    );
+  }
 }

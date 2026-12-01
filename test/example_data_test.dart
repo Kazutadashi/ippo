@@ -15,10 +15,12 @@ import 'package:ippo/core/events/event_log.dart';
 import 'package:ippo/core/events/event_log_reader.dart';
 import 'package:ippo/core/storage/local_data_folder.dart';
 import 'package:ippo/modules/body/body_log.dart';
+import 'package:ippo/modules/exercise/day_goals.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
 import 'package:ippo/modules/food/food_diary.dart';
 import 'package:ippo/modules/habits/habit_log.dart';
+import 'package:ippo/modules/sleep/sleep_goal.dart';
 import 'package:ippo/modules/sleep/sleep_log.dart';
 
 void main() {
@@ -33,7 +35,7 @@ void main() {
   });
 
   test('every event is read once; the cut-off line is reported', () {
-    expect(eventLog.events, hasLength(64));
+    expect(eventLog.events, hasLength(71));
     expect(eventLog.problems, hasLength(1));
     expect(eventLog.problems.single.reason, 'not valid JSON');
     expect(eventLog.newerVersionEventCount, 1);
@@ -149,6 +151,31 @@ void main() {
     final log = ExerciseLog.fromEvents(eventLog.events);
     expect(log.stepsOn('2026-03-02')!.steps, 6400);
     expect(log.stepsOn('2026-03-03'), isNull);
+  });
+
+  test('full-day goals: from their dates on, changed and removed', () {
+    final exercise = ExerciseLog.fromEvents(eventLog.events);
+    expect(exercise.stepsGoalOn('2026-02-28'), isNull);
+    expect(exercise.stepsGoalOn('2026-03-02'), 8000);
+    expect(exercise.stepsGoalOn('2026-03-03'), isNull);
+    // Before any rule, every planned set; then "at least 1 set"; then
+    // exercise left out.
+    expect(exercise.dayGoalOn('2026-03-01').rule, ExerciseDayRule.allPlanned);
+    final atLeast = exercise.dayGoalOn('2026-03-03');
+    expect((atLeast.rule, atLeast.sets), (ExerciseDayRule.atLeast, 1));
+    expect(exercise.dayGoalOn('2026-03-04').rule, isNull);
+
+    final sleep = SleepLog.fromEvents(eventLog.events);
+    final goal = sleep.goalOn('2026-03-02')!;
+    expect(('${goal.bedBy}', '${goal.upBy}'), ('23:00', '07:30'));
+    // The night before 2 March: in bed at 00:30, after midnight, so
+    // late; up at 07:15 (changed from 07:30), on time.
+    final bedtime = sleep.bedtimeOf('2026-03-01')!.clock;
+    final wakeUp = sleep.wakeUpOn('2026-03-02')!.clock;
+    expect(isNoLaterThan(bedtime, goal.bedBy!), isFalse);
+    expect(isNoLaterThan(wakeUp, goal.upBy!), isTrue);
+    expect(sleep.goalOn('2026-03-03')!.upBy, isNull);
+    expect(sleep.goalOn('2026-03-04'), isNull);
   });
 
   test('body: profile fields replaced one by one, a changed weight, '

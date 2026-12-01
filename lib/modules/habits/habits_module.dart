@@ -62,6 +62,26 @@ class HabitsModule extends IppoModule {
     );
   }
 
+  /// Every habit that counts on the day done: those due, and any done
+  /// although not due (see [_countingOn]). Nothing to set: a habit's
+  /// frequency already says when it is due.
+  @override
+  List<DayGoal> dayGoals(AppState appState, DateTime day) {
+    final log = HabitLog.of(appState);
+    final habits = habitsInOrder(appState, log);
+    final date = formatDate(day);
+    final counting = _countingOn(log, habits, date);
+    final done = _doneOn(log, habits, date);
+    return [
+      DayGoal(
+        title: 'Habits',
+        icon: Icon(icon),
+        progress: counting == 0 ? null : progressOf(done, counting),
+        status: counting == 0 ? 'None due' : '$done of $counting',
+      ),
+    ];
+  }
+
   /// The percentage of habits done on each of the seven days; a day
   /// with nothing marked shows as empty.
   @override

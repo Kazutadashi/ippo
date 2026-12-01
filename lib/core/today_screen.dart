@@ -12,9 +12,11 @@ import 'package:material_ui/material_ui.dart';
 import '../modules/all_modules.dart';
 import 'app_state.dart';
 import 'dates.dart';
+import 'day_goals_screen.dart';
 import 'events/event_log.dart';
 import 'module.dart';
 import 'widgets/tab_app_bar.dart';
+import 'widgets/day_goals_bar.dart';
 import 'widgets/follows_today.dart';
 import 'widgets/info_tile.dart';
 import 'widgets/section_card.dart';
@@ -96,6 +98,15 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     return newEnd;
   }
 
+  void _openDayGoals(DateTime day) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) =>
+            DayGoalsScreen(appState: widget.appState, day: day),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
@@ -114,6 +125,12 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
         for (final row in module.weekRows(appState, gridEnd))
           (title: module.title, icon: module.icon, row: row),
     ];
+    // Every module's goals for the day: the thin bar, and the gold
+    // finish once all are met.
+    final goals = [
+      for (final module in allModules) ...module.dayGoals(appState, day),
+    ];
+    final isFull = isFullDay(goals);
     final eventLog = appState.eventLog;
     final staleDevice = _staleDeviceNote(appState, now);
     final topInset = MediaQuery.paddingOf(context).top;
@@ -177,58 +194,79 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                     ),
                   ],
                 ),
-                Column(
-                  key: _belowLandscape,
-                  children: [
-                    // The date and the day bar, on the page as on every tab.
-                    SizedBox(
-                      height: 48,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: Spacing.tight),
-                        child: DayRow(day: day, onChanged: showDay),
+                // On a full day the page itself changes: every accent
+                // fades to gold and the cards get a gold edge.
+                AnimatedTheme(
+                  duration: const Duration(milliseconds: 900),
+                  data: isFull
+                      ? fullDayTheme(Theme.of(context))
+                      : Theme.of(context),
+                  child: Column(
+                    key: _belowLandscape,
+                    children: [
+                      // How much of the day's goals is done, thin, right
+                      // under the landscape; it opens the Day goals.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: Spacing.screen,
+                        ),
+                        child: DayGoalsBar(
+                          goals: goals,
+                          date: formatDate(day),
+                          onPressed: () => _openDayGoals(day),
+                        ),
                       ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Only for someone who has not logged anything yet:
-                          // where logging happens. It goes away by itself.
-                          if (eventLog != null && eventLog.events.isEmpty) ...[
-                            const SizedBox(height: Spacing.small),
-                            const NoteText(
-                              'Log things in the tabs below. This page sums up your '
-                              'day.',
-                            ),
-                          ],
-                          // Only when another device has not been heard from in a
-                          // while, so missing entries are not a surprise.
-                          if (staleDevice != null) ...[
-                            const SizedBox(height: Spacing.small),
-                            NoteText(staleDevice),
-                          ],
-                          // Room between a note above and the tiles.
-                          if (staleDevice != null ||
-                              (eventLog != null && eventLog.events.isEmpty))
-                            const SizedBox(height: tileGap),
-                          // The week first, the wider view; then today, module by
-                          // module.
-                          if (weekRows.isNotEmpty) ...[
-                            WeekGrid(
-                              end: gridEnd,
-                              day: day,
-                              rows: weekRows,
-                              onDaySelected: showDay,
-                              onOpenCharts: widget.onOpenCharts,
-                            ),
-                            const SizedBox(height: tileGap),
-                          ],
-                          _TileGrid(tiles: tiles),
-                        ],
+                      // The date and the day bar, on the page as on every tab.
+                      SizedBox(
+                        height: 48,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: Spacing.tight),
+                          child: DayRow(day: day, onChanged: showDay),
+                        ),
                       ),
-                    ),
-                  ],
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            // Only for someone who has not logged anything yet:
+                            // where logging happens. It goes away by itself.
+                            if (eventLog != null &&
+                                eventLog.events.isEmpty) ...[
+                              const SizedBox(height: Spacing.small),
+                              const NoteText(
+                                'Log things in the tabs below. This page sums up your '
+                                'day.',
+                              ),
+                            ],
+                            // Only when another device has not been heard from in a
+                            // while, so missing entries are not a surprise.
+                            if (staleDevice != null) ...[
+                              const SizedBox(height: Spacing.small),
+                              NoteText(staleDevice),
+                            ],
+                            // Room between a note above and the tiles.
+                            if (staleDevice != null ||
+                                (eventLog != null && eventLog.events.isEmpty))
+                              const SizedBox(height: tileGap),
+                            // The week first, the wider view; then today, module by
+                            // module.
+                            if (weekRows.isNotEmpty) ...[
+                              WeekGrid(
+                                end: gridEnd,
+                                day: day,
+                                rows: weekRows,
+                                onDaySelected: showDay,
+                                onOpenCharts: widget.onOpenCharts,
+                              ),
+                              const SizedBox(height: tileGap),
+                            ],
+                            _TileGrid(tiles: tiles),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),

@@ -18,6 +18,8 @@ import 'package:ippo/core/about_screen.dart';
 import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/charts/chart_screen.dart';
 import 'package:ippo/core/charts/charts_screen.dart';
+import 'package:ippo/core/dates.dart';
+import 'package:ippo/core/day_goals_screen.dart';
 import 'package:ippo/core/settings/settings_screen.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/core/theme.dart';
@@ -77,6 +79,7 @@ void main() {
     'habit form': () => HabitFormScreen(appState: appState),
     'exercise form': () => ExerciseFormScreen(appState: appState),
     'about': () => const AboutScreen(),
+    'day goals': () => DayGoalsScreen(appState: appState, day: today()),
   };
 
   /// Starts the demo in a fresh app state and shows [screen] on a phone-

@@ -25,8 +25,13 @@ DAY_START_HOUR = 5
 _MODULES = {"habits", "food", "exercise", "sleep", "body"}
 
 #: Event types that set something from a day on, rather than log the
-#: day itself (a calorie limit, a nutrient goal). Left out.
-_SETTINGS = {"energy_target_recorded", "nutrient_target_recorded"}
+#: day itself (a calorie limit, a nutrient goal, the goals of a full
+#: day). Left out.
+_SETTINGS = {
+    "energy_target_recorded", "nutrient_target_recorded",
+    "goal_recorded", "day_goal_recorded", "steps_goal_recorded",
+    "sleep_goal_recorded",
+}
 
 
 def logging_activity(events):

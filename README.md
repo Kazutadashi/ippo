@@ -80,6 +80,12 @@ what you actually did, set by set. Your daily steps go here as well.
 now" fills in the time for you. Naps go here too, and last night shows
 up as a bar across the clock.
 
+**Full days.** A thin bar at the top of Home fills as you meet the
+day's goals: stay under your calorie limit, do every habit due, do your
+exercise, walk your steps, and go to bed and get up on time. Press it
+to set the goals. Exercise can be every planned set, or just at least
+one set for "no zero days". Meet them all and Home turns gold.
+
 **Charts** show how things change over time: your weight, calories,
 protein, steps, best set for each exercise, sleep, and habits. Each
 chart plots your daily numbers with a running average, and tells you how

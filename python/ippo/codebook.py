@@ -293,6 +293,28 @@ TABLES = {
         ),
         _RECORDED,
     ),
+    "exercise_day_goals": _columns(
+        Column("date", "date", "The first day this rule applies to (until the next one)."),
+        Column(
+            "rule",
+            "string",
+            "How much exercise a full day needs: all_planned (every planned set at its "
+            "goal), at_least (at least sets sets of any exercise); empty means exercise "
+            "is not part of a full day. Before any row, the app uses all_planned.",
+        ),
+        Column("sets", "integer", "With at_least: how many sets a day."),
+        _RECORDED,
+    ),
+    "steps_goals": _columns(
+        Column("date", "date", "The first day this goal applies to (until the next one)."),
+        Column(
+            "steps",
+            "integer",
+            "The daily steps goal; empty means the goal was removed.",
+            "{steps}/d",
+        ),
+        _RECORDED,
+    ),
     "sleep_days": _columns(
         Column("woke_up_utc", "datetime", "When the day began: waking up, in UTC."),
         Column("woke_up_local", "datetime", "The same moment on the local clock where the user was."),
@@ -321,6 +343,17 @@ TABLES = {
         Column("ended_utc", "datetime", "When the nap ended, in UTC."),
         Column("ended_local", "datetime", "The same moment on the local clock."),
         Column("hours", "number", "How long the nap was.", "h"),
+    ),
+    "sleep_goals": _columns(
+        Column("date", "date", "The first day this goal applies to (until the next one)."),
+        Column(
+            "bed_by",
+            "string",
+            "The latest bedtime the night before a day, local clock HH:MM; empty for "
+            "none. Compared on a day running 05:00 to 05:00, so 00:30 is later than 23:00.",
+        ),
+        Column("up_by", "string", "The latest wake-up, local clock HH:MM; empty for none."),
+        _RECORDED,
     ),
     "weights": _columns(
         _DATE,

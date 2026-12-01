@@ -12,7 +12,9 @@ import '../../core/dates.dart';
 import '../../core/module.dart';
 import '../../core/number_input.dart';
 import '../../core/widgets/dumbbell_icon.dart';
+import 'day_goals.dart';
 import 'exercise_log.dart';
+import 'screens/day_goal_fields.dart';
 import 'screens/exercise_home_screen.dart';
 import 'exercise_charts.dart';
 import 'exercise_demo.dart';
@@ -92,6 +94,84 @@ class ExerciseModule extends IppoModule {
         stepsRow,
       ],
     );
+  }
+
+  /// Two goals of a full day: the exercise (every planned set at its
+  /// reps or seconds, or at least some sets of anything, or neither;
+  /// see [ExerciseDayRule]), and the steps goal, when one is set.
+  @override
+  List<DayGoal> dayGoals(AppState appState, DateTime day) {
+    final log = ExerciseLog.of(appState);
+    final date = formatDate(day);
+    final stepsGoal = log.stepsGoalOn(date);
+    final steps = log.stepsOn(date)?.steps ?? 0;
+    return [
+      _exerciseGoal(appState, log, day),
+      DayGoal(
+        title: 'Steps',
+        icon: const Icon(Icons.directions_walk),
+        progress: stepsGoal == null ? null : progressOf(steps, stepsGoal),
+        status: stepsGoal == null
+            ? null
+            : '${formatThousands(steps)} of ${formatThousands(stepsGoal)}',
+        editor: StepsGoalField(appState: appState),
+      ),
+    ];
+  }
+
+  /// The exercise goal of [day], under the rule in effect that day.
+  DayGoal _exerciseGoal(AppState appState, ExerciseLog log, DateTime day) {
+    final date = formatDate(day);
+    final rule = log.dayGoalOn(date);
+    final editor = ExerciseDayGoalFields(appState: appState);
+    const title = 'Exercise';
+    final icon = buildIcon();
+    switch (rule.rule) {
+      case null:
+        return DayGoal(title: title, icon: icon, editor: editor);
+      case ExerciseDayRule.atLeast:
+        final needed = rule.sets ?? 1;
+        final done = [
+          for (final exercise in log.activeExercises)
+            ...log.setsOn(date, exercise.id),
+        ].length;
+        return DayGoal(
+          title: title,
+          icon: icon,
+          progress: progressOf(done, needed),
+          status: '$done of $needed ${needed == 1 ? 'set' : 'sets'}',
+          editor: editor,
+        );
+      case ExerciseDayRule.allPlanned:
+        // Only sets that reach the goal count: 3 × 50 is not met by
+        // sets of 40, as on the Exercise page's goals.
+        var planned = 0;
+        var reached = 0;
+        for (final exercise in log.activeExercises) {
+          final goal = log.goalOn(exercise.id, date);
+          // A goal left in the old unit after the exercise's unit was
+          // changed is not planned, as on the Exercise page.
+          if (goal == null ||
+              !goal.isPlannedOn(day) ||
+              goal.measuredIn != exercise.measuredIn) {
+            continue;
+          }
+          planned += goal.sets;
+          reached += math.min(
+            goal.setsReached(log.setsOn(date, exercise.id)),
+            goal.sets,
+          );
+        }
+        return DayGoal(
+          title: title,
+          icon: icon,
+          progress: planned == 0 ? null : progressOf(reached, planned),
+          status: planned == 0
+              ? 'Nothing planned'
+              : '$reached of $planned sets',
+          editor: editor,
+        );
+    }
   }
 
   /// Two rows: how many exercises were done each day, and the steps

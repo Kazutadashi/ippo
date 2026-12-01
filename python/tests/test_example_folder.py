@@ -35,7 +35,7 @@ class ReadingTest(unittest.TestCase):
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
         # copy only repeats events, and the hidden file is not read.
-        self.assertEqual(len(self.data.events), 64)
+        self.assertEqual(len(self.data.events), 71)
         self.assertTrue(self.data.events["id"].is_unique)
         self.assertNotIn("019cffff-0000-7000-8000-00000000ffff", set(self.data.events["id"]))
 
@@ -55,7 +55,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_devices(self):
         devices = self.data.devices().set_index("device_name")
-        self.assertEqual(devices.loc["my-phone", "events"], 61)
+        self.assertEqual(devices.loc["my-phone", "events"], 68)
         self.assertEqual(devices.loc["my-desktop", "events"], 3)
 
     def test_a_folder_without_events_is_explained(self):
@@ -228,6 +228,19 @@ class StepsAndBodyTest(unittest.TestCase):
         self.assertEqual(list(steps["date"].dt.strftime("%Y-%m-%d")), ["2026-03-02"])
         self.assertEqual(steps.loc[0, "steps"], 6400)
 
+    def test_full_day_goals_from_their_dates_on(self):
+        steps = self.data.steps_goals()
+        self.assertEqual(list(steps["date"].dt.strftime("%Y-%m-%d")), ["2026-03-01", "2026-03-03"])
+        self.assertEqual(steps.loc[0, "steps"], 8000)
+        self.assertTrue(pd.isna(steps.loc[1, "steps"]))
+        rules = self.data.exercise_day_goals()
+        self.assertEqual(list(rules["rule"].fillna("")), ["at_least", ""])
+        self.assertEqual(rules.loc[0, "sets"], 1)
+        sleep = self.data.sleep_goals()
+        self.assertEqual((sleep.loc[0, "bed_by"], sleep.loc[0, "up_by"]), ("23:00", "07:30"))
+        self.assertTrue(pd.isna(sleep.loc[1, "up_by"]))
+        self.assertTrue(pd.isna(sleep.loc[2, "bed_by"]))
+
     def test_profile_fields_are_replaced_one_by_one(self):
         profile = self.data.profile().iloc[0]
         self.assertEqual((profile["sex"], profile["birth_year"], profile["height_cm"]), ("female", 1990, 169))
@@ -293,7 +306,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(sleep.loc[0, "woke_up_utc"], "2026-03-01T06:00:00.000+00:00")
             self.assertEqual(sleep.loc[0, "woke_up_local"], "2026-03-01T07:00:00.000")
             events = pd.read_csv(Path(out) / "events.csv")
-            self.assertEqual(len(events), 64)
+            self.assertEqual(len(events), 71)
 
     def test_data_package_describes_every_column_of_every_file(self):
         with tempfile.TemporaryDirectory() as out:

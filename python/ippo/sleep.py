@@ -9,7 +9,7 @@ previous day's bedtime to that day's wake-up.
 import pandas as pd
 
 from .reading import parse_timestamp
-from .things import as_dates, collect_things, latest_per
+from .things import as_dates, collect_things, latest_per, table
 
 
 def sleep_days(events):
@@ -110,6 +110,33 @@ def naps(events):
     for name in ("started_local", "ended_local"):
         result[name] = pd.to_datetime(result[name])
     return result.dropna(subset=["date"]).sort_values("started_utc").reset_index(drop=True)
+
+
+def sleep_goals(events):
+    """One row per sleep goal set, in the order recorded
+    (``sleep_goal_recorded``). The goal on a day is the last row with
+    ``date`` on or before it. A day meets it when the bedtime of the day
+    before is no later than ``bed_by`` and the day's wake-up no later
+    than ``up_by``, comparing clock times on a day that runs from 05:00
+    to 05:00 (so 00:30 is later than 23:00).
+
+    Columns: ``date`` (the first day it applies to), ``bed_by`` and
+    ``up_by`` (``HH:MM``, empty for none; both empty: the goal was
+    removed), ``recorded_utc``.
+    """
+    of_sleep = events[(events["module"] == "sleep") & (events["type"] == "sleep_goal_recorded")]
+    rows = [
+        {
+            "date": event.data.get("date"),
+            "bed_by": event.data.get("bed_by"),
+            "up_by": event.data.get("up_by"),
+            "recorded_utc": event.recorded_utc,
+        }
+        for event in of_sleep.itertuples(index=False)
+    ]
+    result = table(rows, ["date", "bed_by", "up_by", "recorded_utc"])
+    result["date"] = as_dates(result["date"])
+    return result.dropna(subset=["date"]).reset_index(drop=True)
 
 
 def _moments(events, kind):

@@ -12,11 +12,13 @@ import 'package:material_ui/material_ui.dart';
 import 'app_state.dart';
 import 'charts/chart_data.dart';
 import 'dates.dart';
+import 'day_goal.dart';
 import 'demo/demo_plan.dart';
 import 'trends.dart';
 import 'widgets/info_tile.dart';
 
 export 'charts/chart_data.dart';
+export 'day_goal.dart';
 export 'demo/demo_plan.dart' show DemoEvent, DemoPlan;
 export 'trends.dart' show TrendMeasure;
 export 'widgets/info_tile.dart' show LabeledValues, TileDetail, TileRow;
@@ -62,6 +64,13 @@ abstract class IppoModule {
   /// each of the seven days ending on [day], oldest first. Empty for no
   /// row.
   List<WeekRow> weekRows(AppState appState, DateTime day) => const [];
+
+  /// The module's goals for a full day on [day], shown as the thin bar
+  /// at the top of Home and on the Day goals screen, such as Food's
+  /// "under the calorie limit". Each [DayGoal] carries its fields for
+  /// setting it. A goal not set, or with nothing to do on [day], is
+  /// still listed (so it can be set) with no progress. Empty for none.
+  List<DayGoal> dayGoals(AppState appState, DateTime day) => const [];
 
   /// A card for the Settings screen, such as Food's body details and
   /// calorie limit, or null for none.

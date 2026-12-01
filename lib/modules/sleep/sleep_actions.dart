@@ -91,6 +91,20 @@ class SleepActions {
   Future<Event> restoreNap(String napId) =>
       _write('nap_restored', {'target_id': napId});
 
+  /// Sets the sleep goal from [date] on: in bed by [bedBy] and up by
+  /// [upBy]; either may be null for none, and both null removes it.
+  Future<Event> setGoal({
+    required String date,
+    required ClockTime? bedBy,
+    required ClockTime? upBy,
+  }) {
+    return _write('sleep_goal_recorded', {
+      'date': date,
+      if (bedBy != null) 'bed_by': '$bedBy',
+      if (upBy != null) 'up_by': '$upBy',
+    });
+  }
+
   Future<Event> _write(String type, Map<String, Object?> data) {
     return appState.writeEvent(module: sleepModuleName, type: type, data: data);
   }
