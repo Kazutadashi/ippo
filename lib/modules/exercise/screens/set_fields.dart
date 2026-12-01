@@ -32,6 +32,8 @@ class CommitField extends StatefulWidget {
     this.isLast = true,
     this.semanticLabel,
     this.isEnabled = true,
+    this.autofocus = false,
+    this.onLeftEmpty,
   });
 
   /// The saved value, as shown when the field is not being edited.
@@ -59,6 +61,13 @@ class CommitField extends StatefulWidget {
 
   /// Whether the field can be typed in.
   final bool isEnabled;
+
+  /// Whether the field takes the focus as soon as it appears.
+  final bool autofocus;
+
+  /// Called when the field loses focus still empty and nothing was
+  /// saved in it: for a field that should then go away.
+  final VoidCallback? onLeftEmpty;
 
   @override
   State<CommitField> createState() => _CommitFieldState();
@@ -88,8 +97,14 @@ class _CommitFieldState extends State<CommitField> {
     if (!mounted) {
       return;
     }
-    if (!_focus.hasFocus && _controller.text.trim() != widget.text) {
-      widget.onCommit(_controller.text.trim());
+    if (_focus.hasFocus) {
+      return;
+    }
+    final typed = _controller.text.trim();
+    if (typed != widget.text) {
+      widget.onCommit(typed);
+    } else if (typed.isEmpty) {
+      widget.onLeftEmpty?.call();
     }
   }
 
@@ -111,6 +126,7 @@ class _CommitFieldState extends State<CommitField> {
       child: TextField(
         controller: _controller,
         focusNode: _focus,
+        autofocus: widget.autofocus,
         enabled: widget.isEnabled,
         keyboardType: TextInputType.numberWithOptions(
           decimal: widget.allowsDecimals,
@@ -160,7 +176,8 @@ class _CommitFieldState extends State<CommitField> {
 ///
 /// Typing a number into an empty field logs a set of exactly that. A
 /// saved set can be retyped to change it, or emptied to delete it (with
-/// Undo). Nothing is logged that was not typed: [hint] (the goal's reps
+/// Undo). A field added with + takes the focus at once and goes away if
+/// it is left empty. Nothing is logged that was not typed: [hint] (the goal's reps
 /// or seconds) is only shown faintly in the empty fields.
 class SetFields extends StatefulWidget {
   /// Creates the row.
@@ -198,8 +215,12 @@ class SetFields extends StatefulWidget {
 }
 
 class _SetFieldsState extends State<SetFields> {
-  /// Empty fields added with +.
+  /// Empty fields added with +. Each goes away again if it is left
+  /// empty, so a + pressed by mistake leaves nothing behind.
   int _extra = 0;
+
+  /// Whether the field just added with + should take the focus.
+  bool _focusNewField = false;
 
   int get _emptyCount {
     final planned = widget.slots - widget.sets.length;
@@ -210,6 +231,16 @@ class _SetFieldsState extends State<SetFields> {
 
   String get _unit =>
       widget.exercise.measuredIn == MeasuredIn.reps ? 'reps' : 'seconds';
+
+  /// Takes away a field added with + that was left empty.
+  void _removeExtra() {
+    if (mounted && _extra > 0) {
+      setState(() {
+        _extra--;
+        _focusNewField = false;
+      });
+    }
+  }
 
   /// Saves what was typed into the saved set [set].
   Future<void> _commitSaved(ExerciseSet set, String text) async {
@@ -245,7 +276,10 @@ class _SetFieldsState extends State<SetFields> {
     }
     // A field added with + is used up by this set.
     if (widget.sets.length >= widget.slots && _extra > 0) {
-      setState(() => _extra--);
+      setState(() {
+        _extra--;
+        _focusNewField = false;
+      });
     }
     final nextNumber = widget.sets.fold(
       1,
@@ -281,6 +315,8 @@ class _SetFieldsState extends State<SetFields> {
               hint: index < sets.length ? null : widget.hint?.toString(),
               isFilled: index < sets.length,
               isLast: index == total - 1,
+              autofocus: _focusNewField && index == total - 1,
+              onLeftEmpty: index >= total - _extra ? _removeExtra : null,
               semanticLabel: 'Set ${index + 1}, $_unit',
               onCommit: (text) => index < sets.length
                   ? _commitSaved(sets[index], text)
@@ -292,7 +328,10 @@ class _SetFieldsState extends State<SetFields> {
           height: 48,
           child: IconButton.outlined(
             tooltip: 'Another set of ${widget.exercise.name}',
-            onPressed: () => setState(() => _extra++),
+            onPressed: () => setState(() {
+              _extra++;
+              _focusNewField = true;
+            }),
             icon: const Icon(Icons.add),
           ),
         ),

@@ -235,6 +235,28 @@ void main() {
     });
   });
 
+  testWidgets('a field from + pressed by mistake goes away when left '
+      'empty', (tester) async {
+    final ids = await setUpExercises(
+      tester,
+      ['Push-up'],
+      todaysSets: {
+        'Push-up': [10],
+      },
+    );
+    await tester.tap(find.byTooltip('Another set of Push-up'));
+    await tester.pump();
+    expect(setFields(), findsNWidgets(2));
+    // The new field has the cursor, ready to type.
+    expect(
+      tester.widget<TextField>(setFields().last).focusNode!.hasFocus,
+      isTrue,
+    );
+    await typeAndLeave(tester, setFields().last, '');
+    expect(setFields(), findsOneWidget);
+    expect(currentLog().setsOn(todayDate, ids['Push-up']!), hasLength(1));
+  });
+
   group('day table', () {
     testWidgets('every attribute of a set is shown and editable', (
       tester,
