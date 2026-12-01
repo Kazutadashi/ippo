@@ -4,9 +4,11 @@
 library;
 
 import '../../core/app_state.dart';
+import '../../core/dates.dart';
 import '../../core/events/event.dart';
 import '../../core/events/things.dart';
 import 'exercise.dart';
+import 'exercise_goal.dart';
 import 'exercise_set.dart';
 import 'step_count.dart';
 
@@ -20,6 +22,7 @@ class ExerciseLog {
     required this.exercises,
     required this.sets,
     required this.steps,
+    required this.goals,
     required this.invalidCount,
   });
 
@@ -65,10 +68,25 @@ class ExerciseLog {
       }
     }
 
+    final goals = <GoalRecord>[];
+    for (final event in events) {
+      if (event.module != exerciseModuleName ||
+          event.type != 'goal_recorded') {
+        continue;
+      }
+      final record = _readGoal(event.data);
+      if (record == null) {
+        invalidCount++;
+      } else {
+        goals.add(record);
+      }
+    }
+
     return ExerciseLog(
       exercises: exercises,
       sets: sets,
       steps: steps,
+      goals: goals,
       invalidCount: invalidCount,
     );
   }
@@ -94,6 +112,26 @@ class ExerciseLog {
     for (final count in steps)
       if (!count.isDeleted) count.date: count,
   };
+
+  /// Every goal ever recorded, in the order recorded.
+  final List<GoalRecord> goals;
+
+  /// The goal of [exerciseId] on [date] (`YYYY-MM-DD`): of the goals
+  /// starting on or before that day, the one with the latest date (of two
+  /// with the same date, the one recorded last). Null if there is none,
+  /// or it was removed. So a new goal never changes past days.
+  ExerciseGoal? goalOn(String exerciseId, String date) {
+    GoalRecord? found;
+    for (final record in goals) {
+      final applies =
+          record.exerciseId == exerciseId && record.date.compareTo(date) <= 0;
+      final isLater = found == null || record.date.compareTo(found.date) >= 0;
+      if (applies && isLater) {
+        found = record;
+      }
+    }
+    return found?.goal;
+  }
 
   /// How many things were skipped because their data was not valid.
   final int invalidCount;
@@ -149,6 +187,24 @@ class ExerciseLog {
     }
     return null;
   }
+}
+
+/// Reads a `goal_recorded` event's [data], or returns null if it is not
+/// valid. Without `days`, it removes the goal from its date on.
+GoalRecord? _readGoal(Map<String, Object?> data) {
+  final exerciseId = data['exercise_id'];
+  final date = data['date'];
+  if (exerciseId is! String || date is! String || !isValidDate(date)) {
+    return null;
+  }
+  if (data['days'] == null) {
+    return GoalRecord(exerciseId: exerciseId, date: date, goal: null);
+  }
+  final goal = ExerciseGoal.fromJson(data);
+  if (goal == null) {
+    return null;
+  }
+  return GoalRecord(exerciseId: exerciseId, date: date, goal: goal);
 }
 
 /// Collects one kind of thing of this module.

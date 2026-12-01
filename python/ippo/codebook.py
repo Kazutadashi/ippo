@@ -267,6 +267,19 @@ TABLES = {
         Column("total", "integer", "All reps (or seconds) of the day added up."),
         Column("best", "integer", "The most reps (or seconds) in one set."),
     ),
+    "exercise_goals": _columns(
+        Column("date", "date", "The first day this goal applies to (until the exercise's next goal)."),
+        Column("exercise_id", "string", "The exercise (see exercises)."),
+        Column("exercise", "string", "The exercise's latest name."),
+        *[
+            Column(day, "boolean", f"Whether the goal is planned for {day.capitalize()}s.")
+            for day in ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
+        ],
+        Column("sets", "integer", "How many sets the goal asks for; empty means the goal was removed."),
+        Column("value", "integer", "The reps (or seconds) of each set the goal asks for: see unit."),
+        Column("unit", "string", "The unit of value: reps or seconds (UCUM {reps} or s)."),
+        _RECORDED,
+    ),
     "steps": _columns(
         _DATE,
         Column(

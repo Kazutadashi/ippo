@@ -445,7 +445,9 @@ Example: the four value types.
 `module` is `"exercise"`.
 
 This module logs exercise sets: how many reps of an exercise you did,
-or how long you held it; and the steps walked each day.
+or how long you held it; the steps walked each day; and optional goals
+(which days of the week an exercise is planned for, and how many sets
+of how many reps or seconds).
 
 ### Things in this module
 
@@ -454,6 +456,7 @@ or how long you held it; and the steps walked each day.
 | exercise | `exercise_created` | yes | yes |
 | set | `set_recorded` | yes | yes |
 | steps | `steps_recorded` | yes | yes |
+| goal | `goal_recorded` | no (record again instead) | no (record one without `days`) |
 
 ### `exercise_created`
 
@@ -496,6 +499,43 @@ A day has one count: the app changes it in place (`steps_changed`)
 rather than adding another. If two devices each record one for the
 same day, the one recorded last counts.
 
+
+### `goal_recorded`
+
+The goal of one exercise, from a day on: the days of the week it is
+planned for, and how many sets of how many reps (or seconds) to do on
+them. For example "Saturdays, 3 sets of 20 reps", or "Monday, Wednesday
+and Friday, 3 sets of 60 seconds" for a plank.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `exercise_id` | string | The exercise. |
+| `date` | date | The first day it applies to. |
+| `days` | array of integers, optional | The days of the week it is planned for, as ISO 8601 numbers them: 1 is Monday, 7 is Sunday. At least one. Missing means "no goal" (the goal was removed). |
+| `sets` | integer | How many sets, 1 to 50. Only with `days`. |
+| `reps` | integer | The reps of each set, at least 1 (for `reps` exercises). Only with `days`. |
+| `seconds` | integer | The seconds of each set, at least 1 (for `seconds` exercises). Only with `days`. |
+
+A goal has `reps` or `seconds`, never both, matching the exercise's
+`measured_in`, as a set does.
+
+The goal on a day is the one for that exercise with the latest `date`
+on or before it; of two with the same `date`, the one recorded last. So
+a new goal never changes past days: each day keeps the goal it had.
+
+A goal is a plan, not a result. Whether a day met it is never stored;
+the app works it out when it shows the day. It counts the sets that
+reached the goal's reps (or seconds): "3 × 20" is met by three sets of
+20 or more, not by two sets of 30. A planned day with no sets says
+nothing more than that no sets were logged.
+
+Example: squats on Saturdays, 3 sets of 20, from 5 December 2026;
+then the goal removed from 1 March 2027.
+
+```json
+"data":{"exercise_id":"019a8e20-...","date":"2026-12-05","days":[6],"sets":3,"reps":20}
+"data":{"exercise_id":"019a8e20-...","date":"2027-03-01"}
+```
 
 ## 10. Module: food
 
@@ -909,7 +949,8 @@ standard code (INFOODS and USDA FoodData Central for nutrients, LOINC
 data folder with every awkward case: two devices, a sync conflict copy,
 a hidden file, a cut-off line, a newer format version, an unknown
 module, a backup, changes, deletions, a cleared habit day, a bedtime
-after midnight and a time zone change. The app's tests
+after midnight, a time zone change, and exercise goals that change,
+tie on a date and are removed. The app's tests
 (`test/example_data_test.dart`) and the Python package's tests
 (`python/tests/`) both check what a correct reader gets from it, such as
 "6 h 45 min of sleep before 2 March". A reader that gets the same

@@ -32,7 +32,7 @@ void main() {
   });
 
   test('every event is read once; the cut-off line is reported', () {
-    expect(eventLog.events, hasLength(52));
+    expect(eventLog.events, hasLength(57));
     expect(eventLog.problems, hasLength(1));
     expect(eventLog.problems.single.reason, 'not valid JSON');
     expect(eventLog.newerVersionEventCount, 1);
@@ -89,6 +89,26 @@ void main() {
     expect(pushUps.map((set) => set.value), [10, 12, 11]);
     expect(log.setsOn('2026-03-02', ids['Push-up']!).single.value, 14);
     expect(log.setsOn('2026-03-01', ids['Plank']!).single.value, 60);
+  });
+
+  test('exercise: the goal of a day, from its date on', () {
+    final log = ExerciseLog.fromEvents(eventLog.events);
+    final ids = {for (final e in log.activeExercises) e.name: e.id};
+    String? goalOn(String name, String date) {
+      final goal = log.goalOn(ids[name]!, date);
+      return goal == null ? null : '${goal.days} ${goal.sets}x${goal.value}';
+    }
+
+    // Recorded on 4 March, but starting on 1 March.
+    expect(goalOn('Push-up', '2026-02-28'), isNull);
+    expect(goalOn('Push-up', '2026-03-01'), '[1, 3, 7] 3x10');
+    expect(goalOn('Push-up', '2026-03-03'), '[1, 3, 7] 3x10');
+    // Two goals from 4 March: the one recorded last counts.
+    expect(goalOn('Push-up', '2026-03-04'), '[1] 3x15');
+    // In seconds; removed from 4 March.
+    expect(goalOn('Plank', '2026-03-01'), isNull);
+    expect(goalOn('Plank', '2026-03-03'), '[6, 7] 3x60');
+    expect(goalOn('Plank', '2026-03-04'), isNull);
   });
 
   test('sleep: after midnight, a changed wake-up, a time zone change', () {

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 /// The exercise module's main screen: one card per exercise, where the
-/// day's sets are added.
+/// day's sets are added. The exercises planned for the day come first;
+/// the others are folded away below them.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -22,7 +23,12 @@ import 'exercise_cards.dart';
 import 'exercise_form_screen.dart';
 import 'steps_card.dart';
 
-/// Shows every exercise with the day's sets and a quick way to add more.
+/// Shows the day's exercises with their sets and a quick way to add more.
+///
+/// On a day some exercises have a goal for (see `ExerciseGoal`), those
+/// come first, with any other exercise already done that day; the rest
+/// are behind "Other exercises", one tap away, so an unplanned set is
+/// still quick to log. On a day without goals, every exercise is shown.
 class ExerciseHomeScreen extends StatefulWidget {
   /// Creates the screen.
   const ExerciseHomeScreen({super.key, required this.appState});
@@ -38,6 +44,9 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     with FollowsToday {
   @override
   AppState get dayState => widget.appState;
+
+  /// Whether the exercises not planned for the day are shown.
+  bool _isShowingOthers = false;
 
   ExerciseLog _currentLog() => ExerciseLog.of(widget.appState);
 
@@ -149,8 +158,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                     padding: EdgeInsets.symmetric(vertical: Spacing.small),
                     child: NoteText('Tap a set to change or remove it.'),
                   ),
-                for (final exercise in log.activeExercises)
-                  _card(log, exercise),
+                ..._exerciseCards(log),
               ],
             );
           },
@@ -159,10 +167,52 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     );
   }
 
+  /// The cards for the day shown: the day's exercises (planned or
+  /// already done), then the others behind a button. Without a plan for
+  /// the day, simply every exercise.
+  List<Widget> _exerciseCards(ExerciseLog log) {
+    final date = formatDate(shownDay);
+    final exercises = log.activeExercises;
+    bool isPlanned(Exercise exercise) =>
+        log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
+    if (!exercises.any(isPlanned)) {
+      return [for (final exercise in exercises) _card(log, exercise)];
+    }
+    bool isForToday(Exercise exercise) =>
+        isPlanned(exercise) || log.setsOn(date, exercise.id).isNotEmpty;
+    final others = exercises.where((e) => !isForToday(e)).toList();
+    return [
+      for (final exercise in exercises.where(isForToday))
+        _card(log, exercise),
+      if (others.isNotEmpty)
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: () =>
+                setState(() => _isShowingOthers = !_isShowingOthers),
+            icon: Icon(
+              _isShowingOthers ? Icons.expand_less : Icons.expand_more,
+            ),
+            label: Text(
+              _isShowingOthers
+                  ? 'Hide other exercises'
+                  : 'Other exercises (${others.length})',
+            ),
+          ),
+        ),
+      if (_isShowingOthers)
+        for (final exercise in others) _card(log, exercise),
+    ];
+  }
+
   /// The card of [exercise] for the day shown.
   Widget _card(ExerciseLog log, Exercise exercise) {
     final date = formatDate(shownDay);
     final previous = log.previousSessionOf(exercise.id, date);
+    // The goal as it was on the day shown, so looking back shows the
+    // goal of that time.
+    final goal = log.goalOn(exercise.id, date);
+    final isPlanned = goal?.isPlannedOn(shownDay) ?? false;
     return ExerciseCard(
       // A key per exercise keeps each card's typed numbers with the
       // right card when the list changes.
@@ -172,7 +222,13 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
       daySets: log.setsOn(date, exercise.id),
       previousDate: previous == null ? null : parseDate(previous.date),
       previousSets: previous == null ? const [] : previous.sets,
-      startValue: log.lastSetOf(exercise.id)?.value,
+      goal: goal,
+      isPlanned: isPlanned,
+      // On a planned day, start at the goal, so a set that meets it is
+      // one tap; otherwise at the last set, as the next is often close.
+      startValue: isPlanned
+          ? goal!.value
+          : log.lastSetOf(exercise.id)?.value ?? goal?.value,
       onAddSet: (value) => _addSet(exercise, value),
       onEditSet: (set) => _editSet(exercise, set),
       onEdit: () => _open(

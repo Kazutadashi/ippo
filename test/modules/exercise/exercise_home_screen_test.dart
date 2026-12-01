@@ -12,7 +12,9 @@ import 'package:ippo/core/dates.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
+import 'package:ippo/modules/exercise/exercise_goal.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
+import 'package:ippo/modules/exercise/screens/exercise_form_screen.dart';
 import 'package:ippo/modules/exercise/screens/exercise_home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -142,5 +144,113 @@ void main() {
     // A mistaken tap is easy to take back.
     expect(find.text('Set added to Push-up'), findsOneWidget);
     expect(find.text('Undo'), findsOneWidget);
+  });
+
+  group('goals', () {
+    /// Adds lunges with a goal of 3 × 12 today, and a plank with a
+    /// goal on another day of the week, besides the push-ups.
+    Future<void> addGoals(WidgetTester tester) async {
+      // Tall enough for every card, as the list only builds what shows.
+      tester.view.physicalSize = const Size(800, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final todayWeekday = today().weekday;
+      final otherWeekday = todayWeekday % 7 + 1;
+      await tester.runAsync(() async {
+        final actions = ExerciseActions(appState);
+        final lunge = await actions.createExercise(
+          name: 'Lunge',
+          measuredIn: MeasuredIn.reps,
+        );
+        final plank = await actions.createExercise(
+          name: 'Plank',
+          measuredIn: MeasuredIn.seconds,
+        );
+        final log = ExerciseLog.fromEvents(appState.eventLog!.events);
+        await actions.setGoal(
+          exercise: log.exercises[lunge.id]!,
+          date: formatDate(today()),
+          goal: ExerciseGoal(days: [todayWeekday], sets: 3, value: 12),
+        );
+        await actions.setGoal(
+          exercise: log.exercises[plank.id]!,
+          date: formatDate(today()),
+          goal: ExerciseGoal(days: [otherWeekday], sets: 3, value: 60),
+        );
+      });
+      await tester.pump();
+    }
+
+    testWidgets('only the day\'s planned exercises show, the rest folded', (
+      tester,
+    ) async {
+      await setUpPushUps(tester, []);
+      await addGoals(tester);
+
+      expect(find.text('Lunge'), findsOneWidget);
+      expect(find.text('3 × 12 reps'), findsOneWidget);
+      expect(find.text('0 of 3 sets'), findsOneWidget);
+      // Planned for today, so the reps start at the goal.
+      final repsField = tester.widget<TextField>(
+        find.widgetWithText(TextField, 'Reps'),
+      );
+      expect(repsField.controller!.text, '12');
+      // Push-ups (no goal) and the plank (another day) are folded away.
+      expect(find.text('Push-up'), findsNothing);
+      expect(find.text('Plank'), findsNothing);
+
+      await tester.tap(find.text('Other exercises (2)'));
+      await tester.pump();
+      expect(find.text('Push-up'), findsOneWidget);
+      expect(find.text('Plank'), findsOneWidget);
+      // The plank's goal is shown quietly, with its day.
+      expect(find.textContaining('3 × 60 s'), findsOneWidget);
+    });
+
+    testWidgets('an exercise done today stays in view without a goal', (
+      tester,
+    ) async {
+      await setUpPushUps(tester, [10]);
+      await addGoals(tester);
+
+      expect(find.text('Push-up'), findsOneWidget);
+      expect(find.text('Other exercises (1)'), findsOneWidget);
+    });
+
+    testWidgets('the form saves a goal from today', (tester) async {
+      await setUpPushUps(tester, []);
+      final exercise = ExerciseLog.fromEvents(
+        appState.eventLog!.events,
+      ).exercises[pushUpId]!;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ExerciseFormScreen(appState: appState, exercise: exercise),
+        ),
+      );
+
+      // Days first; the numbers appear once a day is picked.
+      expect(find.widgetWithText(TextField, 'Sets'), findsNothing);
+      await tester.tap(find.text('Sat'));
+      await tester.tap(find.text('Sun'));
+      await tester.pump();
+      await tester.enterText(find.widgetWithText(TextField, 'Sets'), '3');
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Reps each'),
+        '20',
+      );
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pump();
+
+      final log = ExerciseLog.fromEvents(appState.eventLog!.events);
+      final goal = log.goalOn(pushUpId, formatDate(today()))!;
+      expect(goal.days, [6, 7]);
+      expect((goal.sets, goal.value), (3, 20));
+      // The name did not change, so no rename was written.
+      final types = appState.eventLog!.events.map((event) => event.type);
+      expect(types.where((type) => type == 'exercise_changed'), isEmpty);
+    });
   });
 }

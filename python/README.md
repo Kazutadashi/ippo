@@ -55,6 +55,7 @@ daily["sleep_before_h"].rolling(28).mean().plot()
 | `exercises()` | exercise | `measured_in` is `reps` or `seconds`. |
 | `sets()` | set | `value` with `unit`, for every exercise. |
 | `exercise_days()` | exercise and day | `sets`, `total`, `best`. |
+| `exercise_goals()` | goal set | From `date` on: the days of the week planned (`monday` … `sunday`), `sets` × `value` in `unit`. |
 | `steps()` | day | Steps walked. |
 | `weights()` | day | Weight in kg. |
 | `profile()` | one row | The latest sex, year of birth and height. |

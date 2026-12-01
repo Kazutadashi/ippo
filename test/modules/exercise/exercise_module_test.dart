@@ -13,6 +13,8 @@ import 'package:ippo/core/app_state.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
+import 'package:ippo/modules/exercise/exercise_goal.dart';
+import 'package:ippo/modules/exercise/exercise_set.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
 import 'package:ippo/modules/exercise/exercise_module.dart';
 import 'package:ippo/core/dates.dart';
@@ -191,6 +193,114 @@ void main() {
     final log = await logFromDisk();
     expect(log.activeExercises, isEmpty);
     expect(log.setsOn(day1, pushUp.id), hasLength(1));
+  });
+
+  test('a goal is saved from its day on and never changes past days', () async {
+    final lunge = await createExercise('Lunge', MeasuredIn.reps);
+    await actions.setGoal(
+      exercise: lunge,
+      date: day2,
+      goal: ExerciseGoal(days: [1], sets: 3, value: 20),
+    );
+    expect(lastWrittenEvent()['type'], 'goal_recorded');
+    expect(lastWrittenEvent()['data'], {
+      'exercise_id': lunge.id,
+      'date': day2,
+      'days': [1],
+      'sets': 3,
+      'reps': 20,
+    });
+
+    var log = await logFromDisk();
+    expect(log.goalOn(lunge.id, day1), isNull);
+    expect(log.goalOn(lunge.id, day2)!.value, 20);
+    expect(log.goalOn(lunge.id, '2027-01-01')!.sets, 3);
+
+    // A new goal from a later day leaves the days before it alone.
+    await actions.setGoal(
+      exercise: lunge,
+      date: '2026-12-01',
+      goal: ExerciseGoal(days: [1, 6], sets: 3, value: 25),
+    );
+    log = await logFromDisk();
+    expect(log.goalOn(lunge.id, day2)!.value, 20);
+    expect(log.goalOn(lunge.id, '2026-12-01')!.days, [1, 6]);
+
+    // Removing it writes a goal without days.
+    await actions.setGoal(exercise: lunge, date: '2027-01-01', goal: null);
+    expect(lastWrittenEvent()['data'], {
+      'exercise_id': lunge.id,
+      'date': '2027-01-01',
+    });
+    log = await logFromDisk();
+    expect(log.goalOn(lunge.id, '2027-01-01'), isNull);
+    expect(log.goalOn(lunge.id, '2026-12-31')!.value, 25);
+  });
+
+  test('a goal in seconds is stored as seconds', () async {
+    final plank = await createExercise('Plank', MeasuredIn.seconds);
+    await actions.setGoal(
+      exercise: plank,
+      date: day1,
+      goal: ExerciseGoal(days: [7, 6, 6], sets: 3, value: 60),
+    );
+    final data = lastWrittenEvent()['data'] as Map<String, Object?>;
+    // Days in order, each once.
+    expect(data['days'], [6, 7]);
+    expect(data['seconds'], 60);
+    expect(data.containsKey('reps'), isFalse);
+  });
+
+  test('a goal that is not valid is counted and skipped', () async {
+    final squat = await createExercise('Squat', MeasuredIn.reps);
+    for (final bad in [
+      {'days': [0], 'sets': 3, 'reps': 10},
+      {'days': <int>[], 'sets': 3, 'reps': 10},
+      {'days': [1], 'sets': 0, 'reps': 10},
+      {'days': [1], 'sets': 3},
+    ]) {
+      await appState.writeEvent(
+        module: 'exercise',
+        type: 'goal_recorded',
+        data: {'exercise_id': squat.id, 'date': day1, ...bad},
+      );
+    }
+    final log = await logFromDisk();
+    expect(log.goalOn(squat.id, day1), isNull);
+    expect(log.invalidCount, 4);
+  });
+
+  test('sets reaching the goal are counted; bigger sets do not make up '
+      'for missing ones', () {
+    final goal = ExerciseGoal(days: [1], sets: 3, value: 20);
+    ExerciseSet set(int value) => ExerciseSet(
+      id: 'set-$value',
+      exerciseId: 'push-up',
+      date: day1,
+      setNumber: 1,
+      value: value,
+      weightKg: null,
+      repsInReserve: null,
+      note: null,
+      isDeleted: false,
+      loggedAtUtc: DateTime.utc(2026),
+    );
+    // Two sets of 30 are two sets reaching 20, not three.
+    expect(goal.setsReached([set(30), set(30)]), 2);
+    expect(goal.setsReached([set(20), set(19), set(20), set(20)]), 3);
+    expect(goal.describe(MeasuredIn.reps), '3 × 20 reps');
+    expect(goal.isPlannedOn(DateTime(2026, 11, 30)), isTrue); // a Monday
+    expect(goal.isPlannedOn(DateTime(2026, 12, 6)), isFalse); // a Sunday
+  });
+
+  test('goal days are described in short', () {
+    String days(List<int> numbers) =>
+        ExerciseGoal(days: numbers, sets: 1, value: 1).describeDays();
+    expect(days([1]), 'Mon');
+    expect(days([1, 3, 5]), 'Mon, Wed, Fri');
+    expect(days([6, 7]), 'Weekends');
+    expect(days([1, 2, 3, 4, 5]), 'Weekdays');
+    expect(days([1, 2, 3, 4, 5, 6, 7]), 'Every day');
   });
 
   test('exercises are listed in the order they were created', () async {

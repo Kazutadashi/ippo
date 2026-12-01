@@ -35,7 +35,7 @@ class ReadingTest(unittest.TestCase):
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
         # copy only repeats events, and the hidden file is not read.
-        self.assertEqual(len(self.data.events), 52)
+        self.assertEqual(len(self.data.events), 57)
         self.assertTrue(self.data.events["id"].is_unique)
         self.assertNotIn("019cffff-0000-7000-8000-00000000ffff", set(self.data.events["id"]))
 
@@ -55,7 +55,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_devices(self):
         devices = self.data.devices().set_index("device_name")
-        self.assertEqual(devices.loc["my-phone", "events"], 49)
+        self.assertEqual(devices.loc["my-phone", "events"], 54)
         self.assertEqual(devices.loc["my-desktop", "events"], 3)
 
     def test_a_folder_without_events_is_explained(self):
@@ -144,6 +144,34 @@ class ExerciseTest(unittest.TestCase):
         push_ups = days[days["exercise"] == "Push-up"]
         self.assertEqual(list(push_ups["best"]), [12, 14])
         self.assertEqual(list(push_ups["sets"]), [3, 1])
+
+    def test_goals_apply_from_their_date(self):
+        goals = self.data.exercise_goals()
+        rows = [
+            (row.exercise, str(row.date.date()), row.sets, row.value, row.unit,
+             [day for day in ippo.exercise.WEEKDAYS if getattr(row, day)])
+            for row in goals.itertuples()
+        ]
+        nan = rows[-1][2]
+        self.assertEqual(rows[:4], [
+            ("Push-up", "2026-03-01", 3, 10, "reps", ["monday", "wednesday", "sunday"]),
+            ("Plank", "2026-03-02", 3, 60, "seconds", ["saturday", "sunday"]),
+            ("Push-up", "2026-03-04", 3, 12, "reps", ["monday"]),
+            ("Push-up", "2026-03-04", 3, 15, "reps", ["monday"]),
+        ])
+        # The last row removes the plank's goal: no sets, no days.
+        self.assertEqual(rows[-1][:2], ("Plank", "2026-03-04"))
+        self.assertTrue(pd.isna(nan))
+        self.assertEqual(rows[-1][5], [])
+
+    def test_the_goal_of_a_day_with_merge_asof(self):
+        # The way the docstring suggests: the last goal on or before
+        # each day. Of two on one date, the one recorded last.
+        goals = self.data.exercise_goals().sort_values(["date", "recorded_utc"])
+        days = pd.DataFrame({"date": pd.to_datetime(["2026-03-03", "2026-03-04"])})
+        push_ups = goals[goals["exercise"] == "Push-up"]
+        found = pd.merge_asof(days, push_ups, on="date")
+        self.assertEqual(list(found["value"]), [10, 15])
 
 
 class SleepTest(unittest.TestCase):
@@ -244,7 +272,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(sleep.loc[0, "woke_up_utc"], "2026-03-01T06:00:00.000+00:00")
             self.assertEqual(sleep.loc[0, "woke_up_local"], "2026-03-01T07:00:00.000")
             events = pd.read_csv(Path(out) / "events.csv")
-            self.assertEqual(len(events), 52)
+            self.assertEqual(len(events), 57)
 
     def test_data_package_describes_every_column_of_every_file(self):
         with tempfile.TemporaryDirectory() as out:

@@ -72,6 +72,65 @@ def exercise_days(events):
     return result.reset_index()
 
 
+#: The days of the week, as ISO 8601 numbers them (1 is Monday).
+WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def exercise_goals(events):
+    """One row per goal recorded, in the order recorded. Goals of deleted
+    exercises are left out, as in the app.
+
+    A goal applies from ``date`` on, until the next goal of the same
+    exercise; of two with the same ``date``, the one recorded last. So
+    the goal on a day is the last row of its exercise with ``date`` on or
+    before that day (``pandas.merge_asof`` does this).
+
+    Columns: ``date`` (the first day it applies to), ``exercise_id``,
+    ``exercise`` (its current name), ``monday`` to ``sunday`` (whether it
+    is planned for that day of the week), ``sets``, ``value`` (reps or
+    seconds of each set), ``unit``, ``recorded_utc``. A row with
+    ``sets`` empty and no day planned means the goal was removed.
+    """
+    definitions = exercises(events)
+    live = definitions[~definitions["deleted"]].set_index("exercise_id")
+    of_exercise = events[(events["module"] == "exercise") & (events["type"] == "goal_recorded")]
+
+    rows = []
+    for event in of_exercise.itertuples(index=False):
+        exercise_id = event.data.get("exercise_id")
+        if exercise_id not in live.index:
+            continue
+        days = event.data.get("days")
+        if days is None:
+            # The goal was removed from this day on.
+            planned, number_of_sets, value = set(), None, None
+        else:
+            planned = set(days) if isinstance(days, list) else set()
+            number_of_sets = event.data.get("sets")
+            value = event.data.get("reps", event.data.get("seconds"))
+        row = {
+            "date": event.data.get("date"),
+            "exercise_id": exercise_id,
+            "exercise": live.at[exercise_id, "name"],
+            "sets": number_of_sets,
+            "value": value,
+            "unit": live.at[exercise_id, "measured_in"],
+            "recorded_utc": event.recorded_utc,
+        }
+        for number, name in enumerate(WEEKDAYS, start=1):
+            row[name] = number in planned
+        rows.append(row)
+    columns = ["date", "exercise_id", "exercise", *WEEKDAYS, "sets", "value", "unit",
+               "recorded_utc"]
+    result = table(rows, columns)
+    result["date"] = as_dates(result["date"])
+    for column in ("sets", "value"):
+        result[column] = pd.to_numeric(result[column], errors="coerce")
+    for name in WEEKDAYS:
+        result[name] = result[name].astype(bool)
+    return result.dropna(subset=["date"]).reset_index(drop=True)
+
+
 def steps(events):
     """One row per day with steps logged. If two counts were recorded for
     the same day (from two devices), the one recorded last counts, as in

@@ -11,6 +11,7 @@ import '../../core/app_state.dart';
 import '../../core/events/event.dart';
 import '../../core/number_input.dart';
 import 'exercise.dart';
+import 'exercise_goal.dart';
 import 'exercise_log.dart';
 import 'exercise_set.dart';
 import 'step_count.dart';
@@ -42,6 +43,20 @@ class ExerciseActions {
     return _write('exercise_changed', {
       'target_id': exerciseId,
       'changes': {'name': newName.trim()},
+    });
+  }
+
+  /// Sets the goal of [exercise] from [date] on; a null [goal] removes
+  /// it. Days before [date] keep the goal they had.
+  Future<Event> setGoal({
+    required Exercise exercise,
+    required String date,
+    required ExerciseGoal? goal,
+  }) {
+    return _write('goal_recorded', {
+      'exercise_id': exercise.id,
+      'date': date,
+      ...?goal?.toJson(exercise.measuredIn),
     });
   }
 

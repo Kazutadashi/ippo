@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The card shown for each exercise: the day's sets beside the last
-/// session's, and a row to add the next set.
+/// The card shown for each exercise: its goal, the day's sets beside the
+/// last session's, and a row to add the next set.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +11,7 @@ import '../../../core/widgets/day_bar.dart';
 import '../../../core/widgets/dumbbell_icon.dart';
 import '../../../core/widgets/section_card.dart';
 import '../exercise.dart';
+import '../exercise_goal.dart';
 import '../exercise_set.dart';
 import 'add_set_row.dart';
 
@@ -29,6 +30,8 @@ class ExerciseCard extends StatelessWidget {
     required this.daySets,
     required this.previousDate,
     required this.previousSets,
+    required this.goal,
+    required this.isPlanned,
     required this.startValue,
     required this.onAddSet,
     required this.onEditSet,
@@ -49,6 +52,12 @@ class ExerciseCard extends StatelessWidget {
 
   /// The sets on [previousDate]; empty without one.
   final List<ExerciseSet> previousSets;
+
+  /// The exercise's goal on [day], or null for none.
+  final ExerciseGoal? goal;
+
+  /// Whether [goal] is planned for [day].
+  final bool isPlanned;
 
   /// The value to start the add row with, usually the last set's.
   final int? startValue;
@@ -73,6 +82,15 @@ class ExerciseCard extends StatelessWidget {
           title: exercise.name,
           action: HeaderEditButton(onPressed: onEdit),
         ),
+        if (goal case final goal?) ...[
+          _GoalLine(
+            goal: goal,
+            measuredIn: exercise.measuredIn,
+            isPlanned: isPlanned,
+            setsReached: goal.setsReached(daySets),
+          ),
+          const SizedBox(height: Spacing.medium),
+        ],
         if (hasTable) ...[
           _SetTable(
             unit: exercise.measuredIn == MeasuredIn.reps ? 'Reps' : 'Seconds',
@@ -90,6 +108,74 @@ class ExerciseCard extends StatelessWidget {
           measuredIn: exercise.measuredIn,
           startValue: startValue,
           onAddSet: onAddSet,
+        ),
+      ],
+    );
+  }
+}
+
+/// The exercise's goal in one line.
+///
+/// On a day it is planned for: the goal and how many sets reached it,
+/// `Goal 3 × 20 reps   1 of 3 sets`, with a check mark once all have.
+/// On other days, quietly, when it is planned: `Goal Sat · 3 × 20 reps`.
+class _GoalLine extends StatelessWidget {
+  const _GoalLine({
+    required this.goal,
+    required this.measuredIn,
+    required this.isPlanned,
+    required this.setsReached,
+  });
+
+  final ExerciseGoal goal;
+  final MeasuredIn measuredIn;
+  final bool isPlanned;
+  final int setsReached;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final muted = colors.onSurfaceVariant;
+    final label = Text(
+      'Goal',
+      style: textTheme.labelLarge?.copyWith(color: muted),
+    );
+    if (!isPlanned) {
+      return Row(
+        children: [
+          SizedBox(width: _dayWidth, child: label),
+          Expanded(
+            child: Text(
+              '${goal.describeDays()} · ${goal.describe(measuredIn)}',
+              style: textTheme.bodyMedium?.copyWith(color: muted),
+            ),
+          ),
+        ],
+      );
+    }
+    final isReached = setsReached >= goal.sets;
+    // Never more than the goal's sets: a fourth set of 20 is still
+    // "3 of 3".
+    final shown = isReached ? goal.sets : setsReached;
+    return Row(
+      children: [
+        SizedBox(width: _dayWidth, child: label),
+        Expanded(
+          child: Text(
+            goal.describe(measuredIn),
+            style: textTheme.titleSmall,
+          ),
+        ),
+        if (isReached) ...[
+          Icon(Icons.check_circle, size: 18, color: colors.primary),
+          const SizedBox(width: Spacing.tight),
+        ],
+        Text(
+          '$shown of ${goal.sets} sets',
+          style: textTheme.bodyMedium?.copyWith(
+            color: isReached ? colors.primary : muted,
+          ),
         ),
       ],
     );
