@@ -8,6 +8,7 @@
 library;
 
 import '../../core/app_state.dart';
+import '../../core/clock_time.dart';
 import '../../core/events/event.dart';
 import '../../core/number_input.dart';
 import 'exercise.dart';
@@ -15,12 +16,6 @@ import 'exercise_goal.dart';
 import 'exercise_log.dart';
 import 'exercise_set.dart';
 import 'step_count.dart';
-
-/// One row of the log screen: a set as the user left it. [existing] is
-/// the saved set it shows, or null for a new row. A null [value] means
-/// the row was left empty: a new row is then skipped, and a saved set is
-/// deleted.
-typedef SetRow = ({ExerciseSet? existing, int? value, double? weightKg});
 
 /// Writes the exercise module's events through [appState].
 ///
@@ -84,8 +79,9 @@ class ExerciseActions {
   Future<Event> restoreExercise(String exerciseId) =>
       _write('exercise_restored', {'target_id': exerciseId});
 
-  /// Sets the goal of [exerciseId] from [date] on; a null [goal] removes
-  /// it. Days before [date] keep the goal they had.
+  /// Sets the goal of [exerciseId] from [date] on (the screens pass
+  /// today); a null [goal] removes it. Days before [date] keep the goal
+  /// they had.
   Future<Event> setGoal({
     required String exerciseId,
     required String date,
@@ -140,76 +136,34 @@ class ExerciseActions {
     }
   }
 
-  /// Saves the day's sets of [exercise] on [date] as the log screen
-  /// shows them in [rows], writing only what changed:
-  ///
-  /// - a saved set whose numbers changed gets `set_changed`;
-  /// - a saved set left empty, or removed from [rows], gets
-  ///   `set_deleted`;
-  /// - a new row with a value gets `set_recorded`, numbered after the
-  ///   day's highest set number so far.
-  ///
-  /// [savedSets] are the day's sets when the screen opened. Returns how
-  /// many events were written.
-  Future<int> saveDay({
-    required Exercise exercise,
-    required String date,
-    required List<ExerciseSet> savedSets,
-    required List<SetRow> rows,
-  }) async {
-    var written = 0;
-    final keptIds = {
-      for (final row in rows)
-        if (row.existing != null && row.value != null) row.existing!.id,
-    };
-    for (final set in savedSets) {
-      if (!keptIds.contains(set.id)) {
-        await deleteSet(set.id);
-        written++;
-      }
-    }
-    var nextNumber = savedSets.fold(
-      1,
-      (next, set) => set.setNumber >= next ? set.setNumber + 1 : next,
-    );
-    for (final row in rows) {
-      final existing = row.existing;
-      final value = row.value;
-      if (value == null) {
-        continue;
-      }
-      if (existing == null) {
-        await recordSet(
-          date: date,
-          exercise: exercise,
-          setNumber: nextNumber,
-          value: value,
-          weightKg: row.weightKg,
-        );
-        nextNumber++;
-        written++;
-      } else if (existing.value != value || existing.weightKg != row.weightKg) {
-        await changeSet(existing, value: value, weightKg: row.weightKg);
-        written++;
-      }
-    }
-    return written;
+  /// Changes the reps (or seconds) of [set], in the set's own unit.
+  Future<Event> setValue(ExerciseSet set, int value) =>
+      _changeSet(set, {_valueField(set.measuredIn): value});
+
+  /// Changes the added weight of [set]; null removes it.
+  Future<Event> setWeight(ExerciseSet set, double? weightKg) => _changeSet(
+    set,
+    {'weight_kg': weightKg == null ? null : jsonNumber(weightKg)},
+  );
+
+  /// Changes when [set] was done on the clock.
+  Future<Event> setTime(ExerciseSet set, ClockTime time) =>
+      _changeSet(set, {'time': '$time'});
+
+  /// Changes the note of [set]; empty removes it.
+  Future<Event> setNote(ExerciseSet set, String note) =>
+      _changeSet(set, {'note': note.trim().isEmpty ? null : note.trim()});
+
+  Future<Event> _changeSet(ExerciseSet set, Map<String, Object?> changes) {
+    return _write('set_changed', {'target_id': set.id, 'changes': changes});
   }
 
-  /// Changes the value and weight of a set, in the set's own unit. A
-  /// null [weightKg] clears the weight. Other fields are left as they
-  /// are.
-  Future<Event> changeSet(
-    ExerciseSet set, {
-    required int value,
-    required double? weightKg,
-  }) {
-    return _write('set_changed', {
-      'target_id': set.id,
-      'changes': {
-        _valueField(set.measuredIn): value,
-        'weight_kg': weightKg == null ? null : jsonNumber(weightKg),
-      },
+  /// Archives [exercise] (or brings it back): it keeps its sets and
+  /// goals but is no longer offered for logging.
+  Future<Event> setArchived(Exercise exercise, {required bool archived}) {
+    return _write('exercise_changed', {
+      'target_id': exercise.id,
+      'changes': {'archived': archived},
     });
   }
 

@@ -136,8 +136,21 @@ class ExerciseLog {
   final int invalidCount;
 
   /// The exercises that are not deleted, in the order they were created.
+  /// Archived ones are included: their sets still count.
   List<Exercise> get activeExercises =>
       exercises.values.where((exercise) => !exercise.isDeleted).toList();
+
+  /// The exercises offered for logging: not deleted, not archived.
+  List<Exercise> get shownExercises =>
+      activeExercises.where((exercise) => !exercise.isArchived).toList();
+
+  /// The archived exercises that are not deleted.
+  List<Exercise> get archivedExercises =>
+      activeExercises.where((exercise) => exercise.isArchived).toList();
+
+  /// Whether [exerciseId] has any set that is not deleted, on any day.
+  bool hasSets(String exerciseId) =>
+      sets.any((set) => set.exerciseId == exerciseId && !set.isDeleted);
 
   /// The sets of [exerciseId] on [date] that are not deleted, in the
   /// order they were logged.
@@ -189,14 +202,14 @@ class ExerciseLog {
 }
 
 /// Reads a `goal_recorded` event's [data], or returns null if it is not
-/// valid. Without `days`, it removes the goal from its date on.
+/// valid. Without `sets`, it removes the goal from its date on.
 GoalRecord? _readGoal(Map<String, Object?> data) {
   final exerciseId = data['exercise_id'];
   final date = data['date'];
   if (exerciseId is! String || date is! String || !isValidDate(date)) {
     return null;
   }
-  if (data['days'] == null) {
+  if (data['sets'] == null) {
     return GoalRecord(exerciseId: exerciseId, date: date, goal: null);
   }
   final goal = ExerciseGoal.fromJson(data);

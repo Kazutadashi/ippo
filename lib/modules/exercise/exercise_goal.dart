@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// An exercise's goal: which days of the week it is planned for, and
-/// how many sets of how many reps (or seconds) to do on those days.
+/// An exercise's goal: how many sets of how many reps (or seconds), and
+/// which days of the week it is planned for (possibly none).
 library;
 
 import 'exercise.dart';
@@ -29,16 +29,16 @@ class ExerciseGoal {
 
   /// Reads the goal in a `goal_recorded` event's [json] data. Returns
   /// null if it is not a valid goal. (Whether it removes the goal, with
-  /// no `days`, is checked before.)
+  /// no `sets`, is checked before.) Missing `days` means no day.
   ///
   /// The reps or seconds are read from `reps` or `seconds`, whichever is
   /// present: the goal keeps its own unit, even if the exercise's unit
   /// is changed later.
   static ExerciseGoal? fromJson(Map<String, Object?> json) {
-    final days = json['days'];
+    final days = json['days'] ?? const <int>[];
     final sets = json['sets'];
     final value = json['reps'] ?? json['seconds'];
-    if (days is! List || days.isEmpty || sets is! int || value is! int) {
+    if (days is! List || sets is! int || value is! int) {
       return null;
     }
     final isEachDayValid = days.every(
@@ -56,7 +56,8 @@ class ExerciseGoal {
   }
 
   /// The days of the week the goal is planned for, 1 (Monday) to 7
-  /// (Sunday), in order, each once.
+  /// (Sunday), in order, each once. Empty: planned on no day; the goal
+  /// still says how much a session is.
   final List<int> days;
 
   /// How many sets to do.
@@ -89,9 +90,12 @@ class ExerciseGoal {
   /// The goal in short, such as `3 × 20 reps` or `3 × 60 s`.
   String describe() => '$sets × $value ${measuredIn.unit}';
 
-  /// The days in short: `Every day`, `Weekdays`, `Weekends`, or the day
-  /// names, such as `Mon` or `Mon, Wed, Fri`.
+  /// The days in short: `Every day`, `Weekdays`, `Weekends`, the day
+  /// names, such as `Mon` or `Mon, Wed, Fri`, or empty for no day.
   String describeDays() {
+    if (days.isEmpty) {
+      return '';
+    }
     if (days.length == 7) {
       return 'Every day';
     }

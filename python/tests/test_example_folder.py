@@ -35,7 +35,7 @@ class ReadingTest(unittest.TestCase):
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
         # copy only repeats events, and the hidden file is not read.
-        self.assertEqual(len(self.data.events), 61)
+        self.assertEqual(len(self.data.events), 64)
         self.assertTrue(self.data.events["id"].is_unique)
         self.assertNotIn("019cffff-0000-7000-8000-00000000ffff", set(self.data.events["id"]))
 
@@ -55,7 +55,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_devices(self):
         devices = self.data.devices().set_index("device_name")
-        self.assertEqual(devices.loc["my-phone", "events"], 58)
+        self.assertEqual(devices.loc["my-phone", "events"], 61)
         self.assertEqual(devices.loc["my-desktop", "events"], 3)
 
     def test_a_folder_without_events_is_explained(self):
@@ -157,17 +157,33 @@ class ExerciseTest(unittest.TestCase):
              [day for day in ippo.exercise.WEEKDAYS if getattr(row, day)])
             for row in goals.itertuples()
         ]
-        nan = rows[-1][2]
+        nan = rows[-2][2]
         self.assertEqual(rows[:4], [
             ("Push-up", "2026-03-01", 3, 10, "reps", ["monday", "wednesday", "sunday"]),
             ("Plank", "2026-03-02", 3, 60, "seconds", ["saturday", "sunday"]),
             ("Push-up", "2026-03-04", 3, 12, "reps", ["monday"]),
             ("Push-up", "2026-03-04", 3, 15, "reps", ["monday"]),
         ])
-        # The last row removes the plank's goal: no sets, no days.
-        self.assertEqual(rows[-1][:2], ("Plank", "2026-03-04"))
+        # The second to last row removes the plank's goal: no sets, no days.
+        self.assertEqual(rows[-2][:2], ("Plank", "2026-03-04"))
         self.assertTrue(pd.isna(nan))
-        self.assertEqual(rows[-1][5], [])
+        self.assertEqual(rows[-2][5], [])
+
+    def test_a_goal_on_no_day_still_has_its_size(self):
+        goals = self.data.exercise_goals()
+        last = goals.iloc[-1]
+        self.assertEqual((last["exercise"], str(last["date"].date())), ("Plank", "2026-03-05"))
+        self.assertEqual((last["sets"], last["value"], last["unit"]), (2, 45, "seconds"))
+        self.assertFalse(any(last[day] for day in ippo.exercise.WEEKDAYS))
+
+    def test_archived_exercise_and_set_times(self):
+        exercises = self.data.exercises().set_index("name")
+        self.assertTrue(exercises.loc["Hollow hold", "archived"])
+        self.assertFalse(exercises.loc["Plank", "archived"])
+        sets = self.data.sets()
+        hold = sets[sets["exercise"] == "Hollow hold"]
+        # Typed in, then the local time it was logged (UTC-5 there).
+        self.assertEqual(list(hold["time"]), ["07:30", "09:22"])
 
     def test_the_goal_of_a_day_with_merge_asof(self):
         # The way the docstring suggests: the last goal on or before
@@ -277,7 +293,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(sleep.loc[0, "woke_up_utc"], "2026-03-01T06:00:00.000+00:00")
             self.assertEqual(sleep.loc[0, "woke_up_local"], "2026-03-01T07:00:00.000")
             events = pd.read_csv(Path(out) / "events.csv")
-            self.assertEqual(len(events), 61)
+            self.assertEqual(len(events), 64)
 
     def test_data_package_describes_every_column_of_every_file(self):
         with tempfile.TemporaryDirectory() as out:

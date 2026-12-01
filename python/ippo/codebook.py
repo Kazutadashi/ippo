@@ -242,6 +242,7 @@ TABLES = {
         Column("name", "string", "The exercise's latest name."),
         Column("measured_in", "string", "reps or seconds: the unit of new sets (older sets keep their own)."),
         Column("description", "string", "The user's description."),
+        Column("archived", "boolean", "True if archived: no longer offered for logging; its sets and goals stay."),
         _DELETED,
         _RECORDED,
     ),
@@ -253,6 +254,8 @@ TABLES = {
         Column("set_number", "integer", "1 for the day's first set of this exercise, and so on."),
         Column("value", "integer", "Reps done, or seconds held: see unit."),
         Column("unit", "string", "The unit of value: reps or seconds (UCUM {reps} or s)."),
+        Column("time", "string", "When the set was done on the local clock, HH:MM: as typed in, "
+               "else when it was logged."),
         Column("weight_kg", "number", "Added weight; empty means body weight only.", "kg"),
         Column("reps_in_reserve", "integer", "How many more reps could have been done."),
         _NOTE,

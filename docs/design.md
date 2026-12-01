@@ -448,11 +448,17 @@ Rules:
   each field labeled with its unit ("Reps", "+ kg"), and the last
   session on one gray line above them, so it is plain what each number
   is and whether the day went better.
-- A **builder and a tracker** are kept apart where a thing has a plan:
-  everything about the thing (an exercise's name, unit, goal and the
-  day the goal starts) is edited in one form, and the tab only uses it.
-  Tapping it on the tab stamps it onto the day, filled in from the
-  plan, for the user to correct and save.
+- A **builder and a tracker** are kept apart where a thing has a plan.
+  The thing is an object with attributes (an exercise's name, unit,
+  description and goal), edited in one form laid out as a list: a label
+  column on the left, the control on the right, everything visible from
+  the start, no explanatory sentences. The tab only uses it: each
+  logged value is a field of its own (a set's reps), typed in directly.
+  A plan shows only as a faint hint in empty fields, never as a value,
+  and no button logs a fixed amount.
+- A thing with history is **archived**, not deleted: hidden from
+  logging, kept in the data. Delete is offered only for one without
+  any.
 
 
 ## 6. Text and wording

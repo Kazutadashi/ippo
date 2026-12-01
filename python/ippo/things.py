@@ -24,7 +24,9 @@ def collect_things(events, module, created_type, thing_name):
 
     - ``id``: the thing's id;
     - ``deleted``: whether it is deleted now;
-    - ``recorded_utc``: when it was created.
+    - ``recorded_utc``: when it was created;
+    - ``recorded_local``: the same moment on the local clock where it
+      was created.
 
     Changes to a thing whose creating event is missing (for example
     because it has not synced yet) are ignored, as in the app.
@@ -34,7 +36,12 @@ def collect_things(events, module, created_type, thing_name):
     of_module = events[events["module"] == module]
     for event in of_module.itertuples(index=False):
         if event.type == created_type:
-            things[event.id] = dict(event.data, id=event.id, recorded_utc=event.recorded_utc)
+            things[event.id] = dict(
+                event.data,
+                id=event.id,
+                recorded_utc=event.recorded_utc,
+                recorded_local=getattr(event, "recorded_local", None),
+            )
             continue
         target = event.data.get("target_id")
         if target not in things:
@@ -45,7 +52,7 @@ def collect_things(events, module, created_type, thing_name):
                 # Each listed field replaces the old value as a whole.
                 # The id and creation time can never change.
                 for field, value in changes.items():
-                    if field not in ("id", "recorded_utc"):
+                    if field not in ("id", "recorded_utc", "recorded_local"):
                         things[target][field] = value
         elif event.type == f"{thing_name}_deleted":
             deleted.add(target)

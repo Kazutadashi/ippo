@@ -33,7 +33,7 @@ void main() {
   });
 
   test('every event is read once; the cut-off line is reported', () {
-    expect(eventLog.events, hasLength(61));
+    expect(eventLog.events, hasLength(64));
     expect(eventLog.problems, hasLength(1));
     expect(eventLog.problems.single.reason, 'not valid JSON');
     expect(eventLog.newerVersionEventCount, 1);
@@ -99,6 +99,8 @@ void main() {
     );
     expect(hold.measuredIn, MeasuredIn.seconds);
     expect(hold.description, 'Arms overhead');
+    expect(hold.isArchived, isTrue);
+    expect(log.setsOn('2026-03-03', hold.id).first.time.toString(), '07:30');
     final sets = log.setsOn('2026-03-03', hold.id);
     expect(sets.map((set) => (set.value, set.measuredIn)), [
       (10, MeasuredIn.reps),
@@ -124,6 +126,8 @@ void main() {
     expect(goalOn('Plank', '2026-03-01'), isNull);
     expect(goalOn('Plank', '2026-03-03'), '[6, 7] 3x60');
     expect(goalOn('Plank', '2026-03-04'), isNull);
+    // From 5 March: a goal planned on no day.
+    expect(goalOn('Plank', '2026-03-05'), '[] 2x45');
   });
 
   test('sleep: after midnight, a changed wake-up, a time zone change', () {

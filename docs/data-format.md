@@ -456,7 +456,7 @@ of how many reps or seconds).
 | exercise | `exercise_created` | yes | yes |
 | set | `set_recorded` | yes | yes |
 | steps | `steps_recorded` | yes | yes |
-| goal | `goal_recorded` | no (record again instead) | no (record one without `days`) |
+| goal | `goal_recorded` | no (record again instead) | no (record one without `sets`) |
 
 ### `exercise_created`
 
@@ -465,6 +465,7 @@ of how many reps or seconds).
 | `name` | string | For example `"Box squat"`. |
 | `measured_in` | string | `"reps"` or `"seconds"` (for holds such as a plank): the unit of its new sets. Can be changed later with `exercise_changed`; sets and goals saved before keep their own unit (see below). |
 | `description` | string, optional | Notes on form, for example. Changed with `exercise_changed` (`null` removes it). |
+| `archived` | boolean, optional | `true` means the exercise is no longer offered for logging. Its sets and goals stay as they are. Usually set later with `exercise_changed`; `false` brings it back. |
 
 An exercise is the stable thing that its goals (`goal_recorded`) and
 sets (`set_recorded`) refer to by its id. The three are kept apart: the
@@ -482,6 +483,7 @@ One set of one exercise.
 | `set_number` | integer | 1 for the first set of this exercise that day, 2 for the next, and so on. |
 | `reps` | integer, optional | Reps done (for `reps` exercises). |
 | `seconds` | integer, optional | Seconds held (for `seconds` exercises). |
+| `time` | string, optional | When the set was done, on the local clock, as `"HH:MM"`, if the user typed it in. Missing means the time in `recorded_at`. |
 | `weight_kg` | number, optional | Added weight. Missing means body weight only. |
 | `reps_in_reserve` | integer, optional | How many more reps you could have done. A common way to record effort. |
 | `note` | string, optional | A note. |
@@ -513,19 +515,19 @@ same day, the one recorded last counts.
 
 ### `goal_recorded`
 
-The goal of one exercise, from a day on: the days of the week it is
-planned for, and how many sets of how many reps (or seconds) to do on
-them. For example "Saturdays, 3 sets of 20 reps", or "Monday, Wednesday
+The goal of one exercise, from a day on: how many sets of how many reps
+(or seconds) a session is, and the days of the week it is planned for,
+if any. For example "Saturdays, 3 sets of 20 reps", or "Monday, Wednesday
 and Friday, 3 sets of 60 seconds" for a plank.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `exercise_id` | string | The exercise. |
 | `date` | date | The first day it applies to. |
-| `days` | array of integers, optional | The days of the week it is planned for, as ISO 8601 numbers them: 1 is Monday, 7 is Sunday. At least one. Missing means "no goal" (the goal was removed). |
-| `sets` | integer | How many sets, 1 to 50. Only with `days`. |
-| `reps` | integer | The reps of each set, at least 1 (for `reps` exercises). Only with `days`. |
-| `seconds` | integer | The seconds of each set, at least 1 (for `seconds` exercises). Only with `days`. |
+| `sets` | integer, optional | How many sets, 1 to 50. Missing means "no goal" (the goal was removed). |
+| `reps` | integer | The reps of each set, at least 1 (for `reps` exercises). Only with `sets`. |
+| `seconds` | integer | The seconds of each set, at least 1 (for `seconds` exercises). Only with `sets`. |
+| `days` | array of integers, optional | The days of the week it is planned for, as ISO 8601 numbers them: 1 is Monday, 7 is Sunday. Missing or empty means planned on no particular day: the goal still says how much a session is. Only with `sets`. |
 
 A goal has `reps` or `seconds`, never both: like a set, its own field
 is its unit, which stays right if the exercise's unit changes later.
@@ -540,11 +542,16 @@ reached the goal's reps (or seconds), in the goal's unit: "3 × 20" is
 met by three sets of 20 or more, not by two sets of 30. A planned day with no sets says
 nothing more than that no sets were logged.
 
-Example: squats on Saturdays, 3 sets of 20, from 5 December 2026;
-then the goal removed from 1 March 2027.
+The app records a new goal from the day it is saved; the `date` field
+lets other tools (or a later version) plan ahead or backdate.
+
+Example: squats on Saturdays, 3 sets of 20, from 5 December 2026; on no
+particular day from 1 February 2027; then the goal removed from 1 March
+2027.
 
 ```json
 "data":{"exercise_id":"019a8e20-...","date":"2026-12-05","days":[6],"sets":3,"reps":20}
+"data":{"exercise_id":"019a8e20-...","date":"2027-02-01","sets":3,"reps":20}
 "data":{"exercise_id":"019a8e20-...","date":"2027-03-01"}
 ```
 
@@ -961,8 +968,9 @@ data folder with every awkward case: two devices, a sync conflict copy,
 a hidden file, a cut-off line, a newer format version, an unknown
 module, a backup, changes, deletions, a cleared habit day, a bedtime
 after midnight, a time zone change, exercise goals that change, tie
-on a date and are removed, and an exercise whose unit changed between
-two sets. The app's tests
+on a date and are removed, a goal planned on no day, an exercise whose
+unit changed between two sets and that was then archived, and a set
+with a typed-in time. The app's tests
 (`test/example_data_test.dart`) and the Python package's tests
 (`python/tests/`) both check what a correct reader gets from it, such as
 "6 h 45 min of sleep before 2 March". A reader that gets the same

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Checks the exercise screens: the tracker (the Exercise tab), the log
-/// screen a tap on an exercise opens, and the builder (the form).
+/// Checks the exercise screens: the tracker (the Exercise tab), where
+/// sets are typed into fields; one exercise's day as a table; the
+/// builder; and the list of exercises.
 library;
 
 import 'dart:io';
@@ -14,8 +15,11 @@ import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
 import 'package:ippo/modules/exercise/exercise_goal.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
+import 'package:ippo/modules/exercise/screens/exercise_day_screen.dart';
 import 'package:ippo/modules/exercise/screens/exercise_form_screen.dart';
 import 'package:ippo/modules/exercise/screens/exercise_home_screen.dart';
+import 'package:ippo/modules/exercise/screens/exercise_list_screen.dart';
+import 'package:ippo/modules/exercise/screens/set_fields.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -35,15 +39,18 @@ void main() {
 
   ExerciseLog currentLog() => ExerciseLog.fromEvents(appState.eventLog!.events);
   final todayDate = formatDate(today());
+  final todayWeekday = today().weekday;
+  final otherWeekday = todayWeekday % 7 + 1;
 
-  /// Sets up the app with the exercises in [names] (all in reps), with
-  /// the sets in [todaysSets] done today, and a goal for each name in
-  /// [goals]: sets × value on the given weekdays. Returns the ids by name.
+  /// Sets up exercises in reps named [names], with [todaysSets] done
+  /// today and goals from [goals] (sets × value on the given weekdays),
+  /// then shows [screen] (the tracker by default). Returns the ids.
   Future<Map<String, String>> setUpExercises(
     WidgetTester tester,
     List<String> names, {
     Map<String, List<int>> todaysSets = const {},
     Map<String, ({List<int> days, int sets, int value})> goals = const {},
+    Widget Function(Map<String, String> ids)? screen,
   }) async {
     // Tall enough for every row, as a list only builds what shows.
     tester.view.physicalSize = const Size(800, 2400);
@@ -92,44 +99,36 @@ void main() {
       }
     });
     await tester.pumpWidget(
-      MaterialApp(home: ExerciseHomeScreen(appState: appState)),
+      MaterialApp(
+        home: screen?.call(ids) ?? ExerciseHomeScreen(appState: appState),
+      ),
     );
     return ids;
   }
 
-  /// Taps Save, letting the files be written outside the test clock.
-  Future<void> save(WidgetTester tester) async {
+  /// Types [text] into [field], then moves the focus away (as Done
+  /// does), letting the file be written outside the test clock.
+  Future<void> typeAndLeave(
+    WidgetTester tester,
+    Finder field,
+    String text,
+  ) async {
+    await tester.enterText(field, text);
     await tester.runAsync(() async {
-      await tester.tap(find.text('Save'));
+      FocusManager.instance.primaryFocus?.unfocus();
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pumpAndSettle();
   }
 
-  final todayWeekday = today().weekday;
-  final otherWeekday = todayWeekday % 7 + 1;
+  /// The set fields of the tracker, in order.
+  Finder setFields() => find.descendant(
+    of: find.byType(CommitField),
+    matching: find.byType(TextField),
+  );
 
   group('tracker', () {
-    testWidgets('without a plan, every exercise is a row with the day\'s '
-        'sets', (tester) async {
-      await setUpExercises(
-        tester,
-        ['Push-up', 'Squat'],
-        todaysSets: {
-          'Push-up': [10, 7],
-        },
-      );
-
-      expect(find.text('Exercises'), findsOneWidget);
-      expect(find.text('Push-up'), findsOneWidget);
-      expect(find.text('10 · 7 reps'), findsOneWidget);
-      expect(find.text('Squat'), findsOneWidget);
-      expect(find.text('Tap to log'), findsOneWidget);
-      // There are no per-set buttons on the tab any more.
-      expect(find.text('Add set'), findsNothing);
-    });
-
-    testWidgets('the day\'s planned exercises come first, the rest folded', (
+    testWidgets('planned exercises first, with a field per planned set', (
       tester,
     ) async {
       await setUpExercises(
@@ -142,42 +141,27 @@ void main() {
       );
 
       expect(find.text('Planned'), findsOneWidget);
-      expect(find.text('Lunge'), findsOneWidget);
-      expect(find.text('Goal 3 × 12 reps'), findsOneWidget);
-      expect(find.text('0/3'), findsOneWidget);
-      expect(find.text('Push-up'), findsNothing);
-      expect(find.text('Plank'), findsNothing);
-
-      await tester.tap(find.text('Other exercises (2)'));
-      await tester.pump();
-      expect(find.text('Push-up'), findsOneWidget);
-      expect(find.text('Plank'), findsOneWidget);
-      expect(find.textContaining('· 3 × 12 reps'), findsNothing);
+      expect(find.text('Other exercises'), findsOneWidget);
+      expect(find.text('3 × 12 reps'), findsOneWidget);
+      // Lunge: three planned fields; Push-up and Plank: one each. The
+      // goal is only a hint, not a value.
+      final fields = tester.widgetList<TextField>(setFields()).toList();
+      expect(fields, hasLength(5));
+      expect(fields.map((field) => field.controller!.text), everyElement(''));
+      expect(fields.first.decoration!.hintText, '12');
+      // No button that logs a fixed amount.
+      expect(find.textContaining('Log '), findsNothing);
     });
 
-    testWidgets('an exercise done today stays in view without a goal', (
+    testWidgets('on a day with no plan, it is just "Exercises"', (
       tester,
     ) async {
-      await setUpExercises(
-        tester,
-        ['Push-up', 'Lunge'],
-        todaysSets: {
-          'Push-up': [10],
-        },
-        goals: {
-          'Lunge': (days: [todayWeekday], sets: 3, value: 12),
-        },
-      );
-
-      expect(find.text('Push-up'), findsOneWidget);
-      expect(find.textContaining('Other exercises'), findsNothing);
+      await setUpExercises(tester, ['Push-up']);
+      expect(find.text('Planned'), findsNothing);
+      expect(find.text('Exercises'), findsWidgets);
     });
-  });
 
-  group('log screen', () {
-    testWidgets('a planned exercise is stamped from its goal, then saved', (
-      tester,
-    ) async {
+    testWidgets('typing a number logs a set of exactly that', (tester) async {
       final ids = await setUpExercises(
         tester,
         ['Lunge'],
@@ -186,31 +170,28 @@ void main() {
         },
       );
 
-      await tester.tap(find.text('Lunge'));
-      await tester.pumpAndSettle();
-      // Three rows of 12, not saved yet.
-      expect(find.textContaining('Filled in from the goal'), findsOneWidget);
-      final repsFields = find.widgetWithText(TextField, 'Reps');
-      expect(repsFields, findsNWidgets(3));
+      await typeAndLeave(tester, setFields().first, '28');
       expect(
-        tester
-            .widgetList<TextField>(repsFields)
-            .map((field) => field.controller!.text),
-        ['12', '12', '12'],
+        currentLog().setsOn(todayDate, ids['Lunge']!).map((set) => set.value),
+        [28],
       );
-      expect(currentLog().setsOn(todayDate, ids['Lunge']!), isEmpty);
+      // Still three fields: one filled, two to go.
+      expect(setFields(), findsNWidgets(3));
+      expect(
+        tester.widget<TextField>(setFields().first).controller!.text,
+        '28',
+      );
 
-      // The last set came out at 10.
-      await tester.enterText(repsFields.last, '10');
-      await save(tester);
-
-      final sets = currentLog().setsOn(todayDate, ids['Lunge']!);
-      expect(sets.map((set) => set.value), [12, 12, 10]);
-      // Back on the tracker: two sets reached the goal.
-      expect(find.text('2/3'), findsOneWidget);
+      await typeAndLeave(tester, setFields().at(1), '37');
+      expect(
+        currentLog().setsOn(todayDate, ids['Lunge']!).map((set) => set.value),
+        [28, 37],
+      );
     });
 
-    testWidgets('saved sets can be changed, emptied, added to', (tester) async {
+    testWidgets('a saved set can be retyped, or emptied to delete it', (
+      tester,
+    ) async {
       final ids = await setUpExercises(
         tester,
         ['Push-up'],
@@ -219,84 +200,127 @@ void main() {
         },
       );
 
-      await tester.tap(find.text('Push-up'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Saved sets'), findsOneWidget);
-      final repsFields = find.widgetWithText(TextField, 'Reps');
-      await tester.enterText(repsFields.first, '11');
-      await tester.enterText(repsFields.last, '');
-      // A new row starts like the one before it.
-      await tester.tap(find.text('Add set'));
-      await tester.pump();
-      await tester.enterText(find.widgetWithText(TextField, 'Reps').last, '9');
-      await save(tester);
+      await typeAndLeave(tester, setFields().first, '11');
+      expect(
+        currentLog().setsOn(todayDate, ids['Push-up']!).map((s) => s.value),
+        [11, 8],
+      );
 
-      final sets = currentLog().setsOn(todayDate, ids['Push-up']!);
-      expect(sets.map((set) => set.value), [11, 9]);
+      await typeAndLeave(tester, setFields().last, '');
+      expect(
+        currentLog().setsOn(todayDate, ids['Push-up']!).map((s) => s.value),
+        [11],
+      );
+      expect(find.text('Set deleted.'), findsOneWidget);
     });
 
-    testWidgets('without a goal, the last session is the stamp', (
+    testWidgets('+ adds a field for another set', (tester) async {
+      final ids = await setUpExercises(
+        tester,
+        ['Push-up'],
+        todaysSets: {
+          'Push-up': [10],
+        },
+      );
+      // One saved set, and no empty field until + is pressed.
+      expect(setFields(), findsOneWidget);
+      await tester.tap(find.byTooltip('Another set of Push-up'));
+      await tester.pump();
+      expect(setFields(), findsNWidgets(2));
+      await typeAndLeave(tester, setFields().last, '9');
+      expect(
+        currentLog().setsOn(todayDate, ids['Push-up']!).map((s) => s.value),
+        [10, 9],
+      );
+    });
+  });
+
+  group('day table', () {
+    testWidgets('every attribute of a set is shown and editable', (
       tester,
     ) async {
-      final ids = await setUpExercises(tester, ['Push-up']);
-      await tester.runAsync(() async {
-        await ExerciseActions(appState).recordSets(
-          date: formatDate(addDays(today(), -2)),
-          exercise: currentLog().exercises[ids['Push-up']]!,
-          value: 15,
-          setCount: 2,
-          log: currentLog(),
-        );
-      });
-      await tester.pump();
+      final ids = await setUpExercises(
+        tester,
+        ['Push-up'],
+        todaysSets: {
+          'Push-up': [10, 8],
+        },
+        screen: (ids) => ExerciseDayScreen(
+          appState: appState,
+          exerciseId: ids['Push-up']!,
+          day: today(),
+        ),
+      );
 
-      await tester.tap(find.text('Push-up'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('Filled in from last time'), findsOneWidget);
-      expect(find.textContaining('15 · 15 reps'), findsOneWidget);
-      expect(find.widgetWithText(TextField, 'Reps'), findsNWidgets(2));
+      expect(find.text('Reps'), findsOneWidget);
+      expect(find.text('Weight (kg)'), findsOneWidget);
+      expect(find.text('Time'), findsOneWidget);
+      // Two saved sets (value and weight each) and the new set's field.
+      expect(find.byType(TextField), findsNWidgets(5));
+
+      // Weight of set 2.
+      await typeAndLeave(tester, find.byType(TextField).at(3), '5');
+      expect(currentLog().setsOn(todayDate, ids['Push-up']!)[1].weightKg, 5);
+
+      // A new set in the empty row.
+      await typeAndLeave(tester, find.byType(TextField).last, '7');
+      expect(
+        currentLog().setsOn(todayDate, ids['Push-up']!).map((s) => s.value),
+        [10, 8, 7],
+      );
     });
   });
 
   group('builder', () {
-    testWidgets('a new exercise with a goal from today', (tester) async {
-      await setUpExercises(tester, []);
-      await tester.tap(find.text('New exercise'));
-      await tester.pumpAndSettle();
+    testWidgets('a new exercise with its goal, all on one screen', (
+      tester,
+    ) async {
+      await setUpExercises(
+        tester,
+        [],
+        screen: (_) => ExerciseFormScreen(appState: appState),
+      );
 
-      await tester.enterText(find.widgetWithText(TextField, 'Name'), 'Plank');
+      // Everything is there from the start.
+      for (final label in ['Name', 'Description', 'Unit', 'Sets', 'Per set']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      expect(find.text('Mon'), findsOneWidget);
+      expect(find.text('Sun'), findsOneWidget);
+      // Save needs a name.
+      final save = find.widgetWithText(FilledButton, 'Save');
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+      await tester.enterText(find.byType(TextField).first, 'Plank');
       await tester.tap(find.text('Seconds'));
-      await tester.pump();
-      // The numbers appear once a day is picked.
-      expect(find.widgetWithText(TextField, 'Sets'), findsNothing);
       await tester.tap(find.text('Sat'));
       await tester.tap(find.text('Sun'));
       await tester.pump();
-      await tester.enterText(find.widgetWithText(TextField, 'Sets'), '3');
-      await tester.enterText(
-        find.widgetWithText(TextField, 'Seconds each'),
-        '60',
-      );
-      await save(tester);
+      await tester.enterText(find.byType(TextField).at(3), '60');
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Save'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pumpAndSettle();
 
       final log = currentLog();
-      final plank = log.activeExercises.single;
+      final plank = log.shownExercises.single;
       expect(plank.measuredIn, MeasuredIn.seconds);
       final goal = log.goalOn(plank.id, todayDate)!;
       expect(goal.days, [6, 7]);
-      expect(
-        (goal.sets, goal.value, goal.measuredIn),
-        (3, 60, MeasuredIn.seconds),
-      );
+      expect((goal.sets, goal.value), (3, 60));
     });
 
-    testWidgets('editing writes only what changed', (tester) async {
+    testWidgets('an exercise with sets is archived, not deleted', (
+      tester,
+    ) async {
       final ids = await setUpExercises(
         tester,
         ['Push-up'],
-        goals: {
-          'Push-up': (days: [1], sets: 3, value: 20),
+        todaysSets: {
+          'Push-up': [10],
         },
+        screen: (ids) => const SizedBox(),
       );
       await tester.pumpWidget(
         MaterialApp(
@@ -306,35 +330,37 @@ void main() {
           ),
         ),
       );
-      final eventsBefore = appState.eventLog!.events.length;
-
-      // Saved unchanged: nothing is written.
-      await save(tester);
-      expect(appState.eventLog!.events.length, eventsBefore);
+      expect(find.text('Delete'), findsNothing);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Archive'));
+        await Future<void>.delayed(const Duration(milliseconds: 300));
+      });
+      await tester.pumpAndSettle();
+      expect(currentLog().exercises[ids['Push-up']]!.isArchived, isTrue);
     });
+  });
 
-    testWidgets('the unit can be changed later', (tester) async {
-      final ids = await setUpExercises(tester, ['Hang']);
-      await tester.pumpWidget(
-        MaterialApp(
-          home: ExerciseFormScreen(
-            appState: appState,
-            exercise: currentLog().exercises[ids['Hang']]!,
-          ),
-        ),
-      );
-
-      await tester.tap(find.text('Seconds'));
-      await tester.pump();
-      expect(
-        find.textContaining('keep the unit they were saved in'),
-        findsOneWidget,
-      );
-      await save(tester);
-      expect(
-        currentLog().exercises[ids['Hang']]!.measuredIn,
-        MeasuredIn.seconds,
-      );
+  testWidgets('the list shows goals and days, archived apart', (tester) async {
+    final ids = await setUpExercises(
+      tester,
+      ['Push-up', 'Squat'],
+      goals: {
+        'Push-up': (days: [1], sets: 3, value: 20),
+      },
+      screen: (_) => const SizedBox(),
+    );
+    await tester.runAsync(() async {
+      await ExerciseActions(appState)
+          .setArchived(currentLog().exercises[ids['Squat']]!, archived: true);
     });
+    await tester.pumpWidget(
+      MaterialApp(home: ExerciseListScreen(appState: appState)),
+    );
+    await tester.pump();
+
+    expect(find.text('3 × 20 reps'), findsOneWidget);
+    expect(find.text('Mon'), findsOneWidget);
+    expect(find.text('Archived'), findsOneWidget);
+    expect(find.text('Squat'), findsOneWidget);
   });
 }

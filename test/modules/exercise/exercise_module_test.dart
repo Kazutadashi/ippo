@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ippo/core/module.dart';
 import 'package:ippo/core/app_state.dart';
+import 'package:ippo/core/clock_time.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
@@ -153,14 +154,26 @@ void main() {
     await addSets(pullUp, day1, 5, 1);
     final set = currentLog().setsOn(day1, pullUp.id).single;
 
-    await actions.changeSet(set, value: 6, weightKg: 10);
+    await actions.setValue(set, 6);
+    await actions.setWeight(set, 10);
+    await actions.setTime(set, const ClockTime(7, 5));
+    await actions.setNote(set, '  Slow  ');
     var changed = (await logFromDisk()).setsOn(day1, pullUp.id).single;
     expect(changed.value, 6);
     expect(changed.weightKg, 10);
+    expect(changed.time, const ClockTime(7, 5));
+    expect(changed.doneAt, const ClockTime(7, 5));
+    expect(changed.note, 'Slow');
+    expect(lastWrittenEvent()['data'], {
+      'target_id': set.id,
+      'changes': {'note': 'Slow'},
+    });
 
-    await actions.changeSet(set, value: 6, weightKg: null);
+    await actions.setWeight(set, null);
+    await actions.setNote(set, '');
     changed = (await logFromDisk()).setsOn(day1, pullUp.id).single;
     expect(changed.weightKg, isNull);
+    expect(changed.note, isNull);
 
     await actions.deleteSet(set.id);
     expect((await logFromDisk()).setsOn(day1, pullUp.id), isEmpty);
@@ -282,7 +295,11 @@ void main() {
         'sets': 3,
         'reps': 10,
       },
-      {'days': <int>[], 'sets': 3, 'reps': 10},
+      {
+        'days': [1],
+        'sets': 3,
+        'reps': 0,
+      },
       {
         'days': [1],
         'sets': 0,
@@ -319,6 +336,7 @@ void main() {
       setNumber: 1,
       value: value,
       measuredIn: MeasuredIn.reps,
+      time: null,
       weightKg: null,
       repsInReserve: null,
       note: null,
@@ -333,50 +351,44 @@ void main() {
     expect(goal.isPlannedOn(DateTime(2026, 12, 6)), isFalse); // a Sunday
   });
 
-  test('saving a day writes only what changed', () async {
+  test('archiving keeps an exercise and its sets, out of the way', () async {
     final squat = await createExercise('Squat', MeasuredIn.reps);
-    // A stamp of 3 × 20 where the last set came out at 18.
-    var written = await actions.saveDay(
-      exercise: squat,
-      date: day1,
-      savedSets: const [],
-      rows: [
-        (existing: null, value: 20, weightKg: null),
-        (existing: null, value: 20, weightKg: 5),
-        (existing: null, value: 18, weightKg: null),
-        // An emptied row is skipped.
-        (existing: null, value: null, weightKg: null),
-      ],
-    );
-    expect(written, 3);
-    var sets = (await logFromDisk()).setsOn(day1, squat.id);
-    expect(sets.map((set) => (set.setNumber, set.value, set.weightKg)), [
-      (1, 20, null),
-      (2, 20, 5.0),
-      (3, 18, null),
-    ]);
+    await addSets(squat, day1, 20, 1);
+    var log = await logFromDisk();
+    expect(log.hasSets(squat.id), isTrue);
+    await actions.setArchived(squat, archived: true);
+    log = await logFromDisk();
+    expect(log.exercises[squat.id]!.isArchived, isTrue);
+    expect(log.shownExercises, isEmpty);
+    expect(log.archivedExercises.single.id, squat.id);
+    expect(log.setsOn(day1, squat.id), hasLength(1));
+    await actions.setArchived(squat, archived: false);
+    expect((await logFromDisk()).shownExercises.single.id, squat.id);
+  });
 
-    // Opened again: one changed, one emptied (deleted), one left alone,
-    // one added.
-    written = await actions.saveDay(
-      exercise: squat,
+  test('a goal can be planned on no day', () async {
+    final hang = await createExercise('Dead hang', MeasuredIn.seconds);
+    await actions.setGoal(
+      exerciseId: hang.id,
       date: day1,
-      savedSets: sets,
-      rows: [
-        (existing: sets[0], value: 20, weightKg: null),
-        (existing: sets[1], value: 21, weightKg: 5),
-        (existing: sets[2], value: null, weightKg: null),
-        (existing: null, value: 15, weightKg: null),
-      ],
+      goal: ExerciseGoal(
+        days: const [],
+        sets: 2,
+        value: 30,
+        measuredIn: MeasuredIn.seconds,
+      ),
     );
-    expect(written, 3);
-    sets = (await logFromDisk()).setsOn(day1, squat.id);
-    // The new set is numbered after the highest so far.
-    expect(sets.map((set) => (set.setNumber, set.value)), [
-      (1, 20),
-      (2, 21),
-      (4, 15),
-    ]);
+    expect(lastWrittenEvent()['data'], {
+      'exercise_id': hang.id,
+      'date': day1,
+      'days': <int>[],
+      'sets': 2,
+      'seconds': 30,
+    });
+    final goal = (await logFromDisk()).goalOn(hang.id, day1)!;
+    expect(goal.days, isEmpty);
+    expect(goal.isPlannedOn(DateTime(2026, 11, 30)), isFalse);
+    expect(goal.describe(), '2 × 30 s');
   });
 
   test(
@@ -416,9 +428,9 @@ void main() {
       expect(log.goalOn(hold.id, day2)!.measuredIn, MeasuredIn.reps);
 
       // Changing the old set keeps its field: reps, never seconds.
-      await actions.changeSet(old, value: 11, weightKg: null);
+      await actions.setValue(old, 11);
       final data = lastWrittenEvent()['data'] as Map<String, Object?>;
-      expect(data['changes'], {'reps': 11, 'weight_kg': null});
+      expect(data['changes'], {'reps': 11});
       // A set in another unit never counts toward the goal.
       final goal = ExerciseGoal(
         days: [1],

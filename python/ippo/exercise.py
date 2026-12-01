@@ -10,12 +10,17 @@ def exercises(events):
     """One row per exercise, including deleted ones.
 
     Columns: ``exercise_id``, ``name``, ``measured_in`` (``"reps"`` or
-    ``"seconds"``), ``description``, ``deleted``, ``recorded_utc``.
+    ``"seconds"``), ``description``, ``archived``, ``deleted``,
+    ``recorded_utc``.
     """
     rows = collect_things(events, "exercise", "exercise_created", "exercise")
-    return table(
-        rows, ["id", "name", "measured_in", "description", "deleted", "recorded_utc"]
+    for row in rows:
+        row["archived"] = row.get("archived") is True
+    result = table(
+        rows, ["id", "name", "measured_in", "description", "archived", "deleted", "recorded_utc"]
     ).rename(columns={"id": "exercise_id"})
+    result["archived"] = result["archived"].astype(bool)
+    return result
 
 
 def sets(events):
@@ -28,8 +33,10 @@ def sets(events):
     exercise fits in one column.
 
     Columns: ``set_id``, ``date``, ``exercise_id``, ``exercise`` (its
-    current name), ``set_number``, ``value``, ``unit``, ``weight_kg``,
-    ``reps_in_reserve``, ``note``, ``recorded_utc``.
+    current name), ``set_number``, ``value``, ``unit``, ``time`` (when it
+    was done on the local clock, ``HH:MM``: as typed in, else when it was
+    logged), ``weight_kg``, ``reps_in_reserve``, ``note``,
+    ``recorded_utc``.
     """
     definitions = exercises(events)
     live = definitions[~definitions["deleted"]].set_index("exercise_id")
@@ -47,13 +54,14 @@ def sets(events):
             "set_number": item.get("set_number"),
             "value": item.get("reps", item.get("seconds")),
             "unit": _unit_of(item),
+            "time": item.get("time") or _clock(item.get("recorded_local")),
             "weight_kg": item.get("weight_kg"),
             "reps_in_reserve": item.get("reps_in_reserve"),
             "note": item.get("note"),
             "recorded_utc": item["recorded_utc"],
         })
     columns = ["set_id", "date", "exercise_id", "exercise", "set_number", "value",
-               "unit", "weight_kg", "reps_in_reserve", "note", "recorded_utc"]
+               "unit", "time", "weight_kg", "reps_in_reserve", "note", "recorded_utc"]
     result = table(rows, columns)
     result["date"] = as_dates(result["date"])
     result["value"] = pd.to_numeric(result["value"], errors="coerce")
@@ -71,6 +79,11 @@ def exercise_days(events):
     grouped = sets(events).groupby(["date", "exercise_id", "exercise", "unit"])
     result = grouped["value"].agg(sets="count", total="sum", best="max")
     return result.reset_index()
+
+
+def _clock(moment):
+    """``HH:MM`` of a local timestamp, or None without one."""
+    return None if moment is None or pd.isna(moment) else moment.strftime("%H:%M")
 
 
 def _unit_of(data):
@@ -96,8 +109,8 @@ def exercise_goals(events):
     ``exercise`` (its current name), ``monday`` to ``sunday`` (whether it
     is planned for that day of the week), ``sets``, ``value`` (reps or
     seconds of each set), ``unit`` (the goal's own), ``recorded_utc``. A
-    row with ``sets`` empty and no day planned means the goal was
-    removed.
+    row with ``sets`` empty means the goal was removed. A goal with no
+    day planned still says how much a session is.
     """
     definitions = exercises(events)
     live = definitions[~definitions["deleted"]].set_index("exercise_id")
@@ -109,10 +122,11 @@ def exercise_goals(events):
         if exercise_id not in live.index:
             continue
         days = event.data.get("days")
-        if days is None:
+        if event.data.get("sets") is None:
             # The goal was removed from this day on.
             planned, number_of_sets, value, unit = set(), None, None, None
         else:
+            # Missing or empty days: a goal planned on no particular day.
             planned = set(days) if isinstance(days, list) else set()
             number_of_sets = event.data.get("sets")
             value = event.data.get("reps", event.data.get("seconds"))
