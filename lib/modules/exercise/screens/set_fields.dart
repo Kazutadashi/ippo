@@ -34,6 +34,7 @@ class CommitField extends StatefulWidget {
     this.isEnabled = true,
     this.autofocus = false,
     this.onLeftEmpty,
+    this.onFocusChanged,
   });
 
   /// The saved value, as shown when the field is not being edited.
@@ -69,6 +70,10 @@ class CommitField extends StatefulWidget {
   /// saved in it: for a field that should then go away.
   final VoidCallback? onLeftEmpty;
 
+  /// Called with whether the field has the focus, each time that
+  /// changes (after any [onCommit]).
+  final ValueChanged<bool>? onFocusChanged;
+
   @override
   State<CommitField> createState() => _CommitFieldState();
 }
@@ -98,6 +103,7 @@ class _CommitFieldState extends State<CommitField> {
       return;
     }
     if (_focus.hasFocus) {
+      widget.onFocusChanged?.call(true);
       return;
     }
     final typed = _controller.text.trim();
@@ -106,6 +112,7 @@ class _CommitFieldState extends State<CommitField> {
     } else if (typed.isEmpty) {
       widget.onLeftEmpty?.call();
     }
+    widget.onFocusChanged?.call(false);
   }
 
   @override
@@ -176,8 +183,9 @@ class _CommitFieldState extends State<CommitField> {
 ///
 /// Typing a number into an empty field logs a set of exactly that. A
 /// saved set can be retyped to change it, or emptied to delete it (with
-/// Undo). A field added with + takes the focus at once and goes away if
-/// it is left empty. Nothing is logged that was not typed: [hint] (the goal's reps
+/// Undo), or deleted with the bin that takes the place of + while it is
+/// being edited. A field added with + takes the focus at once and goes
+/// away if it is left empty. Nothing is logged that was not typed: [hint] (the goal's reps
 /// or seconds) is only shown faintly in the empty fields.
 class SetFields extends StatefulWidget {
   /// Creates the row.
@@ -222,6 +230,13 @@ class _SetFieldsState extends State<SetFields> {
   /// Whether the field just added with + should take the focus.
   bool _focusNewField = false;
 
+  /// The position of the field being typed in, or null.
+  int? _focused;
+
+  /// The position of a field being deleted with the bin: what it holds
+  /// is thrown away rather than saved when it loses the focus.
+  int? _discarding;
+
   int get _emptyCount {
     final planned = widget.slots - widget.sets.length;
     return (planned > 0 ? planned : 0) + _extra;
@@ -231,6 +246,45 @@ class _SetFieldsState extends State<SetFields> {
 
   String get _unit =>
       widget.exercise.measuredIn == MeasuredIn.reps ? 'reps' : 'seconds';
+
+  /// Deletes the set (or the empty field added with +) whose field has
+  /// the focus: the bin shown in place of + while a field is edited.
+  Future<void> _deleteFocused() async {
+    final index = _focused;
+    if (index == null) {
+      return;
+    }
+    setState(() {
+      _discarding = index;
+      _focused = null;
+    });
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (index >= widget.sets.length) {
+      _removeExtra();
+      return;
+    }
+    final set = widget.sets[index];
+    final messenger = ScaffoldMessenger.of(context);
+    final deleted = await saveOrShowError(
+      context,
+      () => _actions.deleteSet(set.id),
+    );
+    if (deleted) {
+      showUndoMessage(
+        messenger,
+        message: 'Set deleted.',
+        onUndo: () => _actions.restoreSet(set.id),
+      );
+    }
+  }
+
+  /// Whether the field being typed in can be deleted with the bin: a
+  /// saved set, or an empty field added with + (not a planned one).
+  bool _isDeletable(int total) {
+    final focused = _focused;
+    return focused != null &&
+        (focused < widget.sets.length || focused >= total - _extra);
+  }
 
   /// Takes away a field added with + that was left empty.
   void _removeExtra() {
@@ -316,24 +370,66 @@ class _SetFieldsState extends State<SetFields> {
               isFilled: index < sets.length,
               isLast: index == total - 1,
               autofocus: _focusNewField && index == total - 1,
-              onLeftEmpty: index >= total - _extra ? _removeExtra : null,
+              onLeftEmpty: index >= total - _extra
+                  ? () {
+                      if (_discarding != index) {
+                        _removeExtra();
+                      }
+                    }
+                  : null,
               semanticLabel: 'Set ${index + 1}, $_unit',
-              onCommit: (text) => index < sets.length
-                  ? _commitSaved(sets[index], text)
-                  : _commitNew(text),
+              onCommit: (text) {
+                if (_discarding == index) {
+                  return;
+                }
+                if (index < sets.length) {
+                  _commitSaved(sets[index], text);
+                } else {
+                  _commitNew(text);
+                }
+              },
+              onFocusChanged: (hasFocus) {
+                if (!mounted) {
+                  return;
+                }
+                setState(() {
+                  if (hasFocus) {
+                    _focused = index;
+                  } else {
+                    if (_focused == index) {
+                      _focused = null;
+                    }
+                    if (_discarding == index) {
+                      _discarding = null;
+                    }
+                  }
+                });
+              },
             ),
           ),
         SizedBox(
           width: 48,
           height: 48,
-          child: IconButton.outlined(
-            tooltip: 'Another set of ${widget.exercise.name}',
-            onPressed: () => setState(() {
-              _extra++;
-              _focusNewField = true;
-            }),
-            icon: const Icon(Icons.add),
-          ),
+          child: _isDeletable(total)
+              // While a set is being edited, a bin to delete it. Part of
+              // the field's tap region, so pressing it does not first
+              // take the focus away from the field.
+              ? TextFieldTapRegion(
+                  child: IconButton.outlined(
+                    tooltip: 'Delete set ${_focused! + 1}',
+                    color: Theme.of(context).colorScheme.error,
+                    onPressed: _deleteFocused,
+                    icon: const Icon(Icons.delete_outline),
+                  ),
+                )
+              : IconButton.outlined(
+                  tooltip: 'Another set of ${widget.exercise.name}',
+                  onPressed: () => setState(() {
+                    _extra++;
+                    _focusNewField = true;
+                  }),
+                  icon: const Icon(Icons.add),
+                ),
         ),
       ],
     );

@@ -233,6 +233,38 @@ void main() {
     });
   });
 
+  testWidgets('editing a set shows a bin in place of + that deletes it', (
+    tester,
+  ) async {
+    final ids = await setUpExercises(
+      tester,
+      ['Push-up'],
+      todaysSets: {
+        'Push-up': [10, 8, 6],
+      },
+    );
+    expect(find.byTooltip('Another set of Push-up'), findsOneWidget);
+
+    // Into set 2, half-way through typing something else.
+    await tester.tap(setFields().at(1));
+    await tester.pump();
+    expect(find.byTooltip('Another set of Push-up'), findsNothing);
+    await tester.enterText(setFields().at(1), '99');
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Delete set 2'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+
+    // Set 2 is gone; what was typed was not saved anywhere.
+    expect(
+      currentLog().setsOn(todayDate, ids['Push-up']!).map((s) => s.value),
+      [10, 6],
+    );
+    expect(find.text('Set deleted.'), findsOneWidget);
+    expect(find.byTooltip('Another set of Push-up'), findsOneWidget);
+  });
+
   testWidgets('a field from + pressed by mistake goes away when left '
       'empty', (tester) async {
     final ids = await setUpExercises(
