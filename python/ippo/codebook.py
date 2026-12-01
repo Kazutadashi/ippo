@@ -242,7 +242,6 @@ TABLES = {
         Column("name", "string", "The exercise's latest name."),
         Column("measured_in", "string", "reps or seconds: the unit of new sets (older sets keep their own)."),
         Column("description", "string", "The user's description."),
-        Column("archived", "boolean", "True if archived: no longer offered for logging; its sets and goals stay."),
         _DELETED,
         _RECORDED,
     ),

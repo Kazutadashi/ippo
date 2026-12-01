@@ -465,12 +465,16 @@ of how many reps or seconds).
 | `name` | string | For example `"Box squat"`. |
 | `measured_in` | string | `"reps"` or `"seconds"` (for holds such as a plank): the unit of its new sets. Can be changed later with `exercise_changed`; sets and goals saved before keep their own unit (see below). |
 | `description` | string, optional | Notes on form, for example. Changed with `exercise_changed` (`null` removes it). |
-| `archived` | boolean, optional | `true` means the exercise is no longer offered for logging. Its sets and goals stay as they are. Usually set later with `exercise_changed`; `false` brings it back. |
 
 An exercise is the stable thing that its goals (`goal_recorded`) and
 sets (`set_recorded`) refer to by its id. The three are kept apart: the
 plan, what was done, and what the exercise is called can each change
 without changing the others.
+
+Deleting an exercise (`exercise_deleted`) only stops the app offering
+it for logging. Its sets and goals are not deleted and stay valid data:
+readers keep them (the Python package does, with the exercise's
+`deleted` flag beside them), and the app still charts them.
 
 ### `set_recorded`
 
@@ -969,8 +973,8 @@ a hidden file, a cut-off line, a newer format version, an unknown
 module, a backup, changes, deletions, a cleared habit day, a bedtime
 after midnight, a time zone change, exercise goals that change, tie
 on a date and are removed, a goal planned on no day, an exercise whose
-unit changed between two sets and that was then archived, and a set
-with a typed-in time. The app's tests
+unit changed between two sets and that was then deleted (its sets
+stay), and a set with a typed-in time. The app's tests
 (`test/example_data_test.dart`) and the Python package's tests
 (`python/tests/`) both check what a correct reader gets from it, such as
 "6 h 45 min of sleep before 2 March". A reader that gets the same

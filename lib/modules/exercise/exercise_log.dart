@@ -136,21 +136,8 @@ class ExerciseLog {
   final int invalidCount;
 
   /// The exercises that are not deleted, in the order they were created.
-  /// Archived ones are included: their sets still count.
   List<Exercise> get activeExercises =>
       exercises.values.where((exercise) => !exercise.isDeleted).toList();
-
-  /// The exercises offered for logging: not deleted, not archived.
-  List<Exercise> get shownExercises =>
-      activeExercises.where((exercise) => !exercise.isArchived).toList();
-
-  /// The archived exercises that are not deleted.
-  List<Exercise> get archivedExercises =>
-      activeExercises.where((exercise) => exercise.isArchived).toList();
-
-  /// Whether [exerciseId] has any set that is not deleted, on any day.
-  bool hasSets(String exerciseId) =>
-      sets.any((set) => set.exerciseId == exerciseId && !set.isDeleted);
 
   /// The sets of [exerciseId] on [date] that are not deleted, in the
   /// order they were logged.

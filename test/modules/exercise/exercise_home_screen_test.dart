@@ -304,14 +304,14 @@ void main() {
       await tester.pumpAndSettle();
 
       final log = currentLog();
-      final plank = log.shownExercises.single;
+      final plank = log.activeExercises.single;
       expect(plank.measuredIn, MeasuredIn.seconds);
       final goal = log.goalOn(plank.id, todayDate)!;
       expect(goal.days, [6, 7]);
       expect((goal.sets, goal.value), (3, 60));
     });
 
-    testWidgets('an exercise with sets is archived, not deleted', (
+    testWidgets('an exercise with sets can be deleted; its sets stay', (
       tester,
     ) async {
       final ids = await setUpExercises(
@@ -330,37 +330,45 @@ void main() {
           ),
         ),
       );
-      expect(find.text('Delete'), findsNothing);
+      expect(find.text('Archive'), findsNothing);
       await tester.runAsync(() async {
-        await tester.tap(find.text('Archive'));
+        await tester.tap(find.text('Delete exercise'));
         await Future<void>.delayed(const Duration(milliseconds: 300));
       });
       await tester.pumpAndSettle();
-      expect(currentLog().exercises[ids['Push-up']]!.isArchived, isTrue);
+      final log = currentLog();
+      expect(log.exercises[ids['Push-up']]!.isDeleted, isTrue);
+      expect(log.setsOn(todayDate, ids['Push-up']!), hasLength(1));
     });
   });
 
-  testWidgets('the list shows goals and days, archived apart', (tester) async {
+  testWidgets('the list shows goals and days, and deletes', (tester) async {
     final ids = await setUpExercises(
       tester,
       ['Push-up', 'Squat'],
       goals: {
         'Push-up': (days: [1], sets: 3, value: 20),
       },
-      screen: (_) => const SizedBox(),
-    );
-    await tester.runAsync(() async {
-      await ExerciseActions(appState)
-          .setArchived(currentLog().exercises[ids['Squat']]!, archived: true);
-    });
-    await tester.pumpWidget(
-      MaterialApp(home: ExerciseListScreen(appState: appState)),
+      screen: (_) => ExerciseListScreen(appState: appState),
     );
     await tester.pump();
 
     expect(find.text('3 × 20 reps'), findsOneWidget);
     expect(find.text('Mon'), findsOneWidget);
-    expect(find.text('Archived'), findsOneWidget);
-    expect(find.text('Squat'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.byTooltip('Delete Squat'));
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+    });
+    await tester.pumpAndSettle();
+    expect(currentLog().exercises[ids['Squat']]!.isDeleted, isTrue);
+    expect(find.text('Squat'), findsNothing);
+    expect(find.text('Deleted Squat.'), findsOneWidget);
+  });
+
+  testWidgets('steps come first on the tracker', (tester) async {
+    await setUpExercises(tester, ['Push-up']);
+    final steps = tester.getTopLeft(find.text('Steps').first).dy;
+    final exercises = tester.getTopLeft(find.text('Push-up')).dy;
+    expect(steps, lessThan(exercises));
   });
 }

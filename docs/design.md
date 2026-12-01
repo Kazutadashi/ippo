@@ -456,9 +456,9 @@ Rules:
   logged value is a field of its own (a set's reps), typed in directly.
   A plan shows only as a faint hint in empty fields, never as a value,
   and no button logs a fixed amount.
-- A thing with history is **archived**, not deleted: hidden from
-  logging, kept in the data. Delete is offered only for one without
-  any.
+- Deleting a thing that has history (an exercise) removes only the
+  thing, from the screens: what was logged against it stays in the
+  data, analyses and charts. So Delete is always offered, with Undo.
 
 
 ## 6. Text and wording

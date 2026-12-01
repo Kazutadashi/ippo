@@ -10,22 +10,18 @@ def exercises(events):
     """One row per exercise, including deleted ones.
 
     Columns: ``exercise_id``, ``name``, ``measured_in`` (``"reps"`` or
-    ``"seconds"``), ``description``, ``archived``, ``deleted``,
-    ``recorded_utc``.
+    ``"seconds"``), ``description``, ``deleted``, ``recorded_utc``.
     """
     rows = collect_things(events, "exercise", "exercise_created", "exercise")
-    for row in rows:
-        row["archived"] = row.get("archived") is True
-    result = table(
-        rows, ["id", "name", "measured_in", "description", "archived", "deleted", "recorded_utc"]
+    return table(
+        rows, ["id", "name", "measured_in", "description", "deleted", "recorded_utc"]
     ).rename(columns={"id": "exercise_id"})
-    result["archived"] = result["archived"].astype(bool)
-    return result
 
 
 def sets(events):
-    """One row per set. Deleted sets, and sets of deleted exercises, are
-    left out, as in the app.
+    """One row per set. Deleted sets are left out, as in the app. Sets of
+    a deleted exercise are kept: deleting an exercise only hides it from
+    logging (its ``deleted`` column in :func:`exercises` says so).
 
     In the files, a set stores ``reps`` or ``seconds``: its own unit,
     which stays right even if the exercise's unit was changed later.
@@ -38,19 +34,18 @@ def sets(events):
     logged), ``weight_kg``, ``reps_in_reserve``, ``note``,
     ``recorded_utc``.
     """
-    definitions = exercises(events)
-    live = definitions[~definitions["deleted"]].set_index("exercise_id")
+    known = exercises(events).set_index("exercise_id")
 
     rows = []
     for item in collect_things(events, "exercise", "set_recorded", "set"):
         exercise_id = item.get("exercise_id")
-        if item["deleted"] or exercise_id not in live.index:
+        if item["deleted"] or exercise_id not in known.index:
             continue
         rows.append({
             "set_id": item["id"],
             "date": item.get("date"),
             "exercise_id": exercise_id,
-            "exercise": live.at[exercise_id, "name"],
+            "exercise": known.at[exercise_id, "name"],
             "set_number": item.get("set_number"),
             "value": item.get("reps", item.get("seconds")),
             "unit": _unit_of(item),
@@ -97,8 +92,8 @@ WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", 
 
 
 def exercise_goals(events):
-    """One row per goal recorded, in the order recorded. Goals of deleted
-    exercises are left out, as in the app.
+    """One row per goal recorded, in the order recorded, including goals
+    of deleted exercises (see :func:`sets`).
 
     A goal applies from ``date`` on, until the next goal of the same
     exercise; of two with the same ``date``, the one recorded last. So
@@ -112,14 +107,13 @@ def exercise_goals(events):
     row with ``sets`` empty means the goal was removed. A goal with no
     day planned still says how much a session is.
     """
-    definitions = exercises(events)
-    live = definitions[~definitions["deleted"]].set_index("exercise_id")
+    known = exercises(events).set_index("exercise_id")
     of_exercise = events[(events["module"] == "exercise") & (events["type"] == "goal_recorded")]
 
     rows = []
     for event in of_exercise.itertuples(index=False):
         exercise_id = event.data.get("exercise_id")
-        if exercise_id not in live.index:
+        if exercise_id not in known.index:
             continue
         days = event.data.get("days")
         if event.data.get("sets") is None:
@@ -134,7 +128,7 @@ def exercise_goals(events):
         row = {
             "date": event.data.get("date"),
             "exercise_id": exercise_id,
-            "exercise": live.at[exercise_id, "name"],
+            "exercise": known.at[exercise_id, "name"],
             "sets": number_of_sets,
             "value": value,
             "unit": unit,

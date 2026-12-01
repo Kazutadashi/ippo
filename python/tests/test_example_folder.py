@@ -176,10 +176,10 @@ class ExerciseTest(unittest.TestCase):
         self.assertEqual((last["sets"], last["value"], last["unit"]), (2, 45, "seconds"))
         self.assertFalse(any(last[day] for day in ippo.exercise.WEEKDAYS))
 
-    def test_archived_exercise_and_set_times(self):
+    def test_a_deleted_exercise_keeps_its_sets_and_times(self):
         exercises = self.data.exercises().set_index("name")
-        self.assertTrue(exercises.loc["Hollow hold", "archived"])
-        self.assertFalse(exercises.loc["Plank", "archived"])
+        self.assertTrue(exercises.loc["Hollow hold", "deleted"])
+        self.assertFalse(exercises.loc["Plank", "deleted"])
         sets = self.data.sets()
         hold = sets[sets["exercise"] == "Hollow hold"]
         # Typed in, then the local time it was logged (UTC-5 there).

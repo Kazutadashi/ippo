@@ -37,8 +37,8 @@ List<ChartSpec> exerciseCharts(AppState appState) {
   ];
 }
 
-/// One chart per exercise with sets on two days or more, in the order
-/// the exercises were created.
+/// One chart per exercise with sets on two days or more, deleted ones
+/// included, in the order the exercises were created.
 List<ChartSpec> _bestSetCharts(ExerciseLog log) {
   // The best set of each exercise on each day: exercise id, then date.
   final bestSets = <String, Map<String, double>>{};
@@ -50,10 +50,13 @@ List<ChartSpec> _bestSetCharts(ExerciseLog log) {
     byDate[set.date] = math.max(byDate[set.date] ?? 0, set.value.toDouble());
   }
   return [
-    for (final exercise in log.activeExercises)
+    // Deleted exercises too: their sets are still data worth charting.
+    for (final exercise in log.exercises.values)
       if ((bestSets[exercise.id]?.length ?? 0) >= 2)
         ChartSpec(
-          title: exercise.name,
+          title: exercise.isDeleted
+              ? '${exercise.name} (deleted)'
+              : exercise.name,
           unit: exercise.measuredIn.unit,
           values: dailyValues(
             bestSets[exercise.id]!.keys,

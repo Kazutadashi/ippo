@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Every exercise, with its goal and days; archived ones apart.
+/// Every exercise, with its goal and days, to open or delete.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -10,10 +10,12 @@ import '../../../core/dates.dart';
 import '../../../core/widgets/section_card.dart';
 import '../exercise.dart';
 import '../exercise_log.dart';
+import 'delete_exercise.dart';
 import 'exercise_form_screen.dart';
 
 /// The list of exercises: name, goal and days. Pressing one opens it in
-/// [ExerciseFormScreen]; "New exercise" makes another.
+/// [ExerciseFormScreen]; the bin deletes it (its sets stay in the data);
+/// "New exercise" makes another.
 class ExerciseListScreen extends StatelessWidget {
   /// Creates the screen.
   const ExerciseListScreen({super.key, required this.appState});
@@ -54,7 +56,18 @@ class ExerciseListScreen extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               title: Text(exercise.name),
               subtitle: Text(goal == null ? unit : goal.describe()),
-              trailing: Text(goal?.describeDays() ?? ''),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(goal?.describeDays() ?? ''),
+                  IconButton(
+                    tooltip: 'Delete ${exercise.name}',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () =>
+                        deleteExerciseWithUndo(context, appState, exercise),
+                  ),
+                ],
+              ),
               onTap: () => _open(context, exercise),
             );
           }
@@ -63,28 +76,15 @@ class ExerciseListScreen extends StatelessWidget {
             // Room under the last row for the floating button.
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
-              if (log.shownExercises.isEmpty)
+              if (log.activeExercises.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 24),
                   child: NoteText('No exercises yet.'),
                 )
               else
                 SectionCard(
-                  children: [for (final e in log.shownExercises) row(e)],
+                  children: [for (final e in log.activeExercises) row(e)],
                 ),
-              if (log.archivedExercises.isNotEmpty) ...[
-                const SizedBox(height: Spacing.medium),
-                Padding(
-                  padding: const EdgeInsets.only(left: 4, bottom: 4),
-                  child: Text(
-                    'Archived',
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                ),
-                SectionCard(
-                  children: [for (final e in log.archivedExercises) row(e)],
-                ),
-              ],
             ],
           );
         },

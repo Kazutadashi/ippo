@@ -71,7 +71,9 @@ class ExerciseActions {
     });
   }
 
-  /// Deletes an exercise. Its past sets stay.
+  /// Deletes an exercise: it is no longer shown for logging. Its sets
+  /// and goals stay in the data, and can still be charted and
+  /// analyzed.
   Future<Event> deleteExercise(String exerciseId) =>
       _write('exercise_deleted', {'target_id': exerciseId});
 
@@ -156,15 +158,6 @@ class ExerciseActions {
 
   Future<Event> _changeSet(ExerciseSet set, Map<String, Object?> changes) {
     return _write('set_changed', {'target_id': set.id, 'changes': changes});
-  }
-
-  /// Archives [exercise] (or brings it back): it keeps its sets and
-  /// goals but is no longer offered for logging.
-  Future<Event> setArchived(Exercise exercise, {required bool archived}) {
-    return _write('exercise_changed', {
-      'target_id': exercise.id,
-      'changes': {'archived': archived},
-    });
   }
 
   /// Deletes a set.

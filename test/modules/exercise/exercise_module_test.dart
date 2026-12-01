@@ -14,6 +14,7 @@ import 'package:ippo/core/clock_time.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_actions.dart';
+import 'package:ippo/modules/exercise/exercise_charts.dart';
 import 'package:ippo/modules/exercise/exercise_goal.dart';
 import 'package:ippo/modules/exercise/exercise_set.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
@@ -351,19 +352,32 @@ void main() {
     expect(goal.isPlannedOn(DateTime(2026, 12, 6)), isFalse); // a Sunday
   });
 
-  test('archiving keeps an exercise and its sets, out of the way', () async {
+  test('deleting an exercise keeps its sets and goals', () async {
     final squat = await createExercise('Squat', MeasuredIn.reps);
     await addSets(squat, day1, 20, 1);
-    var log = await logFromDisk();
-    expect(log.hasSets(squat.id), isTrue);
-    await actions.setArchived(squat, archived: true);
-    log = await logFromDisk();
-    expect(log.exercises[squat.id]!.isArchived, isTrue);
-    expect(log.shownExercises, isEmpty);
-    expect(log.archivedExercises.single.id, squat.id);
+    await actions.setGoal(
+      exerciseId: squat.id,
+      date: day1,
+      goal: ExerciseGoal(
+        days: const [1],
+        sets: 3,
+        value: 20,
+        measuredIn: MeasuredIn.reps,
+      ),
+    );
+    await actions.deleteExercise(squat.id);
+    final log = await logFromDisk();
+    expect(log.activeExercises, isEmpty);
     expect(log.setsOn(day1, squat.id), hasLength(1));
-    await actions.setArchived(squat, archived: false);
-    expect((await logFromDisk()).shownExercises.single.id, squat.id);
+    expect(log.goalOn(squat.id, day1), isNotNull);
+    // Still charted, marked as deleted.
+    final charts = exerciseCharts(appState).map((chart) => chart.title);
+    expect(charts, isNot(contains('Squat (deleted)')));
+    await addSets(log.exercises[squat.id]!, day2, 22, 1);
+    expect(
+      exerciseCharts(appState).map((chart) => chart.title),
+      contains('Squat (deleted)'),
+    );
   });
 
   test('a goal can be planned on no day', () async {

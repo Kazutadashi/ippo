@@ -77,8 +77,8 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             final date = formatDate(shownDay);
             bool isPlanned(Exercise exercise) =>
                 log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
-            final planned = log.shownExercises.where(isPlanned).toList();
-            final others = log.shownExercises
+            final planned = log.activeExercises.where(isPlanned).toList();
+            final others = log.activeExercises
                 .where((exercise) => !isPlanned(exercise))
                 .toList();
             return ListView(
@@ -91,6 +91,12 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                     '${log.invalidCount} items in the data could not be read '
                     'and are not shown.',
                   ),
+                // The day's steps first: one number, typed in once a day.
+                StepsCard(
+                  appState: widget.appState,
+                  date: date,
+                  saved: log.stepsOn(date),
+                ),
                 if (planned.isNotEmpty)
                   SectionCard(
                     children: [
@@ -115,7 +121,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                         label: const Text('New'),
                       ),
                     ),
-                    if (log.shownExercises.isEmpty)
+                    if (log.activeExercises.isEmpty)
                       const Padding(
                         padding: EdgeInsets.only(top: Spacing.small),
                         child: NoteText('No exercises yet.'),
@@ -123,11 +129,6 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                     for (final exercise in others)
                       _row(log, exercise, date, isPlanned: false),
                   ],
-                ),
-                StepsCard(
-                  appState: widget.appState,
-                  date: date,
-                  saved: log.stepsOn(date),
                 ),
               ],
             );

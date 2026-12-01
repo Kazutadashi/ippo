@@ -92,14 +92,15 @@ void main() {
     expect(log.setsOn('2026-03-01', ids['Plank']!).single.value, 60);
   });
 
-  test('exercise: a changed unit; each set keeps its own', () {
+  test('exercise: a changed unit, each set keeps its own; deleted, sets stay', () {
     final log = ExerciseLog.fromEvents(eventLog.events);
-    final hold = log.activeExercises.singleWhere(
+    final hold = log.exercises.values.singleWhere(
       (exercise) => exercise.name == 'Hollow hold',
     );
     expect(hold.measuredIn, MeasuredIn.seconds);
     expect(hold.description, 'Arms overhead');
-    expect(hold.isArchived, isTrue);
+    // Deleted: no longer offered, but its sets stay.
+    expect(hold.isDeleted, isTrue);
     expect(log.setsOn('2026-03-03', hold.id).first.time.toString(), '07:30');
     final sets = log.setsOn('2026-03-03', hold.id);
     expect(sets.map((set) => (set.value, set.measuredIn)), [

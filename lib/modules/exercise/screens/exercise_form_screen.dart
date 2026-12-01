@@ -9,13 +9,13 @@ import 'package:material_ui/material_ui.dart';
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
-import '../../../core/undo_message.dart';
 import '../../../core/widgets/discard_guard.dart';
 import '../../../core/widgets/section_card.dart';
 import '../exercise.dart';
 import '../exercise_actions.dart';
 import '../exercise_goal.dart';
 import '../exercise_log.dart';
+import 'delete_exercise.dart';
 
 /// The exercise as a list of attributes: a label column on the left
 /// (Name, Description, Unit, then the goal's Sets, Per set and Days) and
@@ -148,37 +148,18 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     }
   }
 
-  /// Archives (or restores) the exercise, or deletes it if it has no
-  /// sets, then closes the form.
-  Future<void> _archiveOrDelete() async {
-    final exercise = widget.exercise!;
-    final actions = ExerciseActions(widget.appState);
-    final messenger = ScaffoldMessenger.of(context);
-    final hasSets = _log.hasSets(exercise.id);
-    final done = await saveOrShowError(context, () {
-      if (exercise.isArchived) {
-        return actions.setArchived(exercise, archived: false);
-      }
-      return hasSets
-          ? actions.setArchived(exercise, archived: true)
-          : actions.deleteExercise(exercise.id);
-    });
-    if (!done || !mounted) {
-      return;
-    }
-    Navigator.of(context).pop();
-    if (exercise.isArchived) {
-      return;
-    }
-    showUndoMessage(
-      messenger,
-      message: hasSets
-          ? 'Archived ${exercise.name}.'
-          : 'Deleted ${exercise.name}.',
-      onUndo: () => hasSets
-          ? actions.setArchived(exercise, archived: false)
-          : actions.restoreExercise(exercise.id),
+  /// Deletes the exercise (its sets stay in the data) and closes the
+  /// form.
+  Future<void> _delete() async {
+    final navigator = Navigator.of(context);
+    final deleted = await deleteExerciseWithUndo(
+      context,
+      widget.appState,
+      widget.exercise!,
     );
+    if (deleted && mounted) {
+      navigator.pop();
+    }
   }
 
   /// Everything the user can change here, for the discard guard.
@@ -314,22 +295,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
             ],
             if (exercise != null) ...[
               const SizedBox(height: 24),
-              Center(
-                child: exercise.isArchived
-                    ? FilledButton.tonal(
-                        onPressed: _archiveOrDelete,
-                        child: const Text('Restore'),
-                      )
-                    : _log.hasSets(exercise.id)
-                    ? FilledButton.tonal(
-                        onPressed: _archiveOrDelete,
-                        child: const Text('Archive'),
-                      )
-                    : DeleteButton(
-                        label: 'Delete',
-                        onPressed: _archiveOrDelete,
-                      ),
-              ),
+              DeleteButton(label: 'Delete exercise', onPressed: _delete),
             ],
           ],
         ),

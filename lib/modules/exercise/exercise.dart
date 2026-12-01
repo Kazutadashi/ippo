@@ -42,7 +42,6 @@ class Exercise {
     required this.name,
     required this.measuredIn,
     required this.description,
-    required this.isArchived,
     required this.isDeleted,
   });
 
@@ -60,7 +59,6 @@ class Exercise {
       name: name,
       measuredIn: measuredIn,
       description: description is String ? description : null,
-      isArchived: record.fields['archived'] == true,
       isDeleted: record.isDeleted,
     );
   }
@@ -77,11 +75,8 @@ class Exercise {
   /// Notes, for example on form.
   final String? description;
 
-  /// Whether the exercise is archived: kept, with its sets, but no
-  /// longer offered for logging.
-  final bool isArchived;
-
-  /// Whether the exercise was deleted. Its past sets stay.
+  /// Whether the exercise was deleted: no longer shown for logging. Its
+  /// sets and goals stay in the data.
   final bool isDeleted;
 }
 
