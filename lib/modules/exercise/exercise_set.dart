@@ -5,6 +5,7 @@ library;
 
 import '../../core/dates.dart';
 import '../../core/events/things.dart';
+import 'exercise.dart';
 
 /// A set. Created by `set_recorded`; see "Module: exercise" in
 /// `docs/data-format.md`.
@@ -16,6 +17,7 @@ class ExerciseSet {
     required this.date,
     required this.setNumber,
     required this.value,
+    required this.measuredIn,
     required this.weightKg,
     required this.repsInReserve,
     required this.note,
@@ -30,8 +32,12 @@ class ExerciseSet {
     final exerciseId = fields['exercise_id'];
     final date = fields['date'];
     final setNumber = fields['set_number'];
-    // A set holds reps or seconds, depending on the exercise.
+    // A set holds reps or seconds: its own unit, which stays right even
+    // if the exercise's unit is changed later.
     final value = fields['reps'] ?? fields['seconds'];
+    final measuredIn = fields['reps'] != null
+        ? MeasuredIn.reps
+        : MeasuredIn.seconds;
     if (exerciseId is! String || date is! String || !isValidDate(date)) {
       return null;
     }
@@ -48,6 +54,7 @@ class ExerciseSet {
       date: date,
       setNumber: setNumber,
       value: value,
+      measuredIn: measuredIn,
       // Optional fields with the wrong type are treated as missing.
       weightKg: weightKg is num && weightKg >= 0 ? weightKg.toDouble() : null,
       repsInReserve: repsInReserve is int && repsInReserve >= 0
@@ -71,8 +78,11 @@ class ExerciseSet {
   /// 1 for the first set of this exercise that day, 2 for the next, ...
   final int setNumber;
 
-  /// Reps done, or seconds held, depending on the exercise.
+  /// Reps done, or seconds held: see [measuredIn].
   final int value;
+
+  /// Whether [value] is reps or seconds, as stored with the set.
+  final MeasuredIn measuredIn;
 
   /// Added weight in kilograms, or null for body weight only.
   final double? weightKg;

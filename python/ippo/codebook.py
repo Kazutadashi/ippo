@@ -240,7 +240,7 @@ TABLES = {
     "exercises": _columns(
         Column("exercise_id", "string", "The exercise's id (UUIDv7); sets refer to it."),
         Column("name", "string", "The exercise's latest name."),
-        Column("measured_in", "string", "reps or seconds."),
+        Column("measured_in", "string", "reps or seconds: the unit of new sets (older sets keep their own)."),
         Column("description", "string", "The user's description."),
         _DELETED,
         _RECORDED,

@@ -24,6 +24,7 @@ class ExerciseGoal {
     required Iterable<int> days,
     required this.sets,
     required this.value,
+    required this.measuredIn,
   }) : days = (days.toSet().toList()..sort());
 
   /// Reads the goal in a `goal_recorded` event's [json] data. Returns
@@ -31,7 +32,8 @@ class ExerciseGoal {
   /// no `days`, is checked before.)
   ///
   /// The reps or seconds are read from `reps` or `seconds`, whichever is
-  /// present, so a goal can be read before its exercise is known.
+  /// present: the goal keeps its own unit, even if the exercise's unit
+  /// is changed later.
   static ExerciseGoal? fromJson(Map<String, Object?> json) {
     final days = json['days'];
     final sets = json['sets'];
@@ -42,13 +44,15 @@ class ExerciseGoal {
     final isEachDayValid = days.every(
       (day) => day is int && day >= 1 && day <= 7,
     );
-    if (!isEachDayValid ||
-        sets < 1 ||
-        sets > maximumGoalSets ||
-        value < 1) {
+    if (!isEachDayValid || sets < 1 || sets > maximumGoalSets || value < 1) {
       return null;
     }
-    return ExerciseGoal(days: days.cast<int>(), sets: sets, value: value);
+    return ExerciseGoal(
+      days: days.cast<int>(),
+      sets: sets,
+      value: value,
+      measuredIn: json['reps'] != null ? MeasuredIn.reps : MeasuredIn.seconds,
+    );
   }
 
   /// The days of the week the goal is planned for, 1 (Monday) to 7
@@ -58,12 +62,14 @@ class ExerciseGoal {
   /// How many sets to do.
   final int sets;
 
-  /// The reps (or seconds) of each set.
+  /// The reps (or seconds) of each set: see [measuredIn].
   final int value;
 
-  /// The goal's fields as stored in `goal_recorded`, for an exercise
-  /// measured in [measuredIn].
-  Map<String, Object> toJson(MeasuredIn measuredIn) => {
+  /// Whether [value] is reps or seconds.
+  final MeasuredIn measuredIn;
+
+  /// The goal's fields as stored in `goal_recorded`.
+  Map<String, Object> toJson() => {
     'days': days,
     'sets': sets,
     goalValueField(measuredIn): value,
@@ -74,11 +80,14 @@ class ExerciseGoal {
 
   /// How many of [daySets] reached the goal's reps (or seconds). Only
   /// these count toward the goal: two sets of 30 are not three of 20.
-  int setsReached(List<ExerciseSet> daySets) =>
-      daySets.where((set) => set.value >= value).length;
+  /// Sets in another unit (from before the exercise's unit changed)
+  /// never count.
+  int setsReached(List<ExerciseSet> daySets) => daySets
+      .where((set) => set.measuredIn == measuredIn && set.value >= value)
+      .length;
 
   /// The goal in short, such as `3 × 20 reps` or `3 × 60 s`.
-  String describe(MeasuredIn measuredIn) => '$sets × $value ${measuredIn.unit}';
+  String describe() => '$sets × $value ${measuredIn.unit}';
 
   /// The days in short: `Every day`, `Weekdays`, `Weekends`, or the day
   /// names, such as `Mon` or `Mon, Wed, Fri`.
@@ -104,10 +113,11 @@ class ExerciseGoal {
       other is ExerciseGoal &&
       other.sets == sets &&
       other.value == value &&
+      other.measuredIn == measuredIn &&
       other.days.join(',') == days.join(',');
 
   @override
-  int get hashCode => Object.hash(sets, value, days.join(','));
+  int get hashCode => Object.hash(sets, value, measuredIn, days.join(','));
 }
 
 /// One `goal_recorded` event: the goal of an exercise from [date] on.

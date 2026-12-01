@@ -420,8 +420,8 @@ Rules:
 | Delete | Under the Save button | Red text button: `DeleteButton` | **Delete this nap** |
 
 - At most **one filled button** is in view on a card or form, so the
-  main action is obvious. An action repeated on every card (an exercise's
-  **Add**) is **tonal** (`FilledButton.tonal`), and the second of two
+  main action is obvious. An action repeated on every card is
+  **tonal** (`FilledButton.tonal`), and the second of two
   create buttons is the quieter (outlined) one, so accent color stays
   scarce.
 - A Save on a module's own screen says **Saved** (disabled, with a ✓)
@@ -444,11 +444,15 @@ Rules:
   column: "280 kcal".
 - Rows are in the order things happened.
 - Numbers that only make sense side by side, such as the sets of an
-  exercise, go in a **small table that names every row and column**:
-  a column per set ("Set 1", "Set 2"), the unit in the corner ("reps"),
-  a row for the day shown, and the last session under it in gray, so
-  it is plain what each number is and whether the day went better.
-  Tapping a number of the day shown opens it for changing.
+  exercise, are **named one by one**: a row per set ("Set 1", "Set 2"),
+  each field labeled with its unit ("Reps", "+ kg"), and the last
+  session on one gray line above them, so it is plain what each number
+  is and whether the day went better.
+- A **builder and a tracker** are kept apart where a thing has a plan:
+  everything about the thing (an exercise's name, unit, goal and the
+  day the goal starts) is edited in one form, and the tab only uses it.
+  Tapping it on the tab stamps it onto the day, filled in from the
+  plan, for the user to correct and save.
 
 
 ## 6. Text and wording
@@ -597,7 +601,7 @@ guidance).
   `VisualDensity.standard`, so every button keeps its 48 × 48 tap area
   (compact density shrank them to 40). Do not change this per screen.
 - Put things that belong together **on one row** when they fit:
-  − Reps + and Add set; Protein, Carbs and Fat; Woke up and Went to bed.
+  a set's reps and weight; Protein, Carbs and Fat; Woke up and Went to bed.
 - Leave out lines that only repeat what the screen already shows (no
   "No sets yet" above empty fields that obviously take sets).
 

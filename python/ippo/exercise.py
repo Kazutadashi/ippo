@@ -22,9 +22,10 @@ def sets(events):
     """One row per set. Deleted sets, and sets of deleted exercises, are
     left out, as in the app.
 
-    In the files, a set stores ``reps`` or ``seconds`` depending on the
-    exercise. Here both become ``value``, with the unit in ``unit``, so
-    every exercise fits in one column.
+    In the files, a set stores ``reps`` or ``seconds``: its own unit,
+    which stays right even if the exercise's unit was changed later.
+    Here both become ``value``, with the unit in ``unit``, so every
+    exercise fits in one column.
 
     Columns: ``set_id``, ``date``, ``exercise_id``, ``exercise`` (its
     current name), ``set_number``, ``value``, ``unit``, ``weight_kg``,
@@ -45,7 +46,7 @@ def sets(events):
             "exercise": live.at[exercise_id, "name"],
             "set_number": item.get("set_number"),
             "value": item.get("reps", item.get("seconds")),
-            "unit": live.at[exercise_id, "measured_in"],
+            "unit": _unit_of(item),
             "weight_kg": item.get("weight_kg"),
             "reps_in_reserve": item.get("reps_in_reserve"),
             "note": item.get("note"),
@@ -72,6 +73,12 @@ def exercise_days(events):
     return result.reset_index()
 
 
+def _unit_of(data):
+    """The unit a set or goal was saved in: ``"reps"`` if it has a
+    ``reps`` field, else ``"seconds"``."""
+    return "reps" if data.get("reps") is not None else "seconds"
+
+
 #: The days of the week, as ISO 8601 numbers them (1 is Monday).
 WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
 
@@ -88,8 +95,9 @@ def exercise_goals(events):
     Columns: ``date`` (the first day it applies to), ``exercise_id``,
     ``exercise`` (its current name), ``monday`` to ``sunday`` (whether it
     is planned for that day of the week), ``sets``, ``value`` (reps or
-    seconds of each set), ``unit``, ``recorded_utc``. A row with
-    ``sets`` empty and no day planned means the goal was removed.
+    seconds of each set), ``unit`` (the goal's own), ``recorded_utc``. A
+    row with ``sets`` empty and no day planned means the goal was
+    removed.
     """
     definitions = exercises(events)
     live = definitions[~definitions["deleted"]].set_index("exercise_id")
@@ -103,18 +111,19 @@ def exercise_goals(events):
         days = event.data.get("days")
         if days is None:
             # The goal was removed from this day on.
-            planned, number_of_sets, value = set(), None, None
+            planned, number_of_sets, value, unit = set(), None, None, None
         else:
             planned = set(days) if isinstance(days, list) else set()
             number_of_sets = event.data.get("sets")
             value = event.data.get("reps", event.data.get("seconds"))
+            unit = _unit_of(event.data)
         row = {
             "date": event.data.get("date"),
             "exercise_id": exercise_id,
             "exercise": live.at[exercise_id, "name"],
             "sets": number_of_sets,
             "value": value,
-            "unit": live.at[exercise_id, "measured_in"],
+            "unit": unit,
             "recorded_utc": event.recorded_utc,
         }
         for number, name in enumerate(WEEKDAYS, start=1):

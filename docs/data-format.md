@@ -463,8 +463,13 @@ of how many reps or seconds).
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `name` | string | For example `"Box squat"`. |
-| `measured_in` | string | `"reps"` or `"seconds"` (for holds such as a plank). Cannot be changed later. |
-| `description` | string, optional | Notes on form, for example. |
+| `measured_in` | string | `"reps"` or `"seconds"` (for holds such as a plank): the unit of its new sets. Can be changed later with `exercise_changed`; sets and goals saved before keep their own unit (see below). |
+| `description` | string, optional | Notes on form, for example. Changed with `exercise_changed` (`null` removes it). |
+
+An exercise is the stable thing that its goals (`goal_recorded`) and
+sets (`set_recorded`) refer to by its id. The three are kept apart: the
+plan, what was done, and what the exercise is called can each change
+without changing the others.
 
 ### `set_recorded`
 
@@ -481,10 +486,16 @@ One set of one exercise.
 | `reps_in_reserve` | integer, optional | How many more reps you could have done. A common way to record effort. |
 | `note` | string, optional | A note. |
 
-A set has `reps` or `seconds`, never both, matching the exercise's
-`measured_in`: the unit is part of the field name, as everywhere in this
-format. To put all exercises in one column, take whichever is present
-and keep the unit beside it (the Python package does this).
+A set has `reps` or `seconds`, never both: the exercise's
+`measured_in` when the set was recorded. The unit is part of the field
+name, as everywhere in this format, so **a set's own field is its
+unit**, even if the exercise's `measured_in` was changed later. A
+`set_changed` keeps the set's field. To put all exercises in one
+column, take whichever is present and keep the unit beside it (the
+Python package does this).
+
+`set_number` counts the day's sets in the order logged. Deleting a set
+leaves a gap (1, 2, 4); a new set is numbered after the day's highest.
 
 ### `steps_recorded`
 
@@ -516,8 +527,8 @@ and Friday, 3 sets of 60 seconds" for a plank.
 | `reps` | integer | The reps of each set, at least 1 (for `reps` exercises). Only with `days`. |
 | `seconds` | integer | The seconds of each set, at least 1 (for `seconds` exercises). Only with `days`. |
 
-A goal has `reps` or `seconds`, never both, matching the exercise's
-`measured_in`, as a set does.
+A goal has `reps` or `seconds`, never both: like a set, its own field
+is its unit, which stays right if the exercise's unit changes later.
 
 The goal on a day is the one for that exercise with the latest `date`
 on or before it; of two with the same `date`, the one recorded last. So
@@ -525,8 +536,8 @@ a new goal never changes past days: each day keeps the goal it had.
 
 A goal is a plan, not a result. Whether a day met it is never stored;
 the app works it out when it shows the day. It counts the sets that
-reached the goal's reps (or seconds): "3 × 20" is met by three sets of
-20 or more, not by two sets of 30. A planned day with no sets says
+reached the goal's reps (or seconds), in the goal's unit: "3 × 20" is
+met by three sets of 20 or more, not by two sets of 30. A planned day with no sets says
 nothing more than that no sets were logged.
 
 Example: squats on Saturdays, 3 sets of 20, from 5 December 2026;
@@ -949,8 +960,9 @@ standard code (INFOODS and USDA FoodData Central for nutrients, LOINC
 data folder with every awkward case: two devices, a sync conflict copy,
 a hidden file, a cut-off line, a newer format version, an unknown
 module, a backup, changes, deletions, a cleared habit day, a bedtime
-after midnight, a time zone change, and exercise goals that change,
-tie on a date and are removed. The app's tests
+after midnight, a time zone change, exercise goals that change, tie
+on a date and are removed, and an exercise whose unit changed between
+two sets. The app's tests
 (`test/example_data_test.dart`) and the Python package's tests
 (`python/tests/`) both check what a correct reader gets from it, such as
 "6 h 45 min of sleep before 2 March". A reader that gets the same

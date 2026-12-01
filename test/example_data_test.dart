@@ -15,6 +15,7 @@ import 'package:ippo/core/events/event_log.dart';
 import 'package:ippo/core/events/event_log_reader.dart';
 import 'package:ippo/core/storage/local_data_folder.dart';
 import 'package:ippo/modules/body/body_log.dart';
+import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
 import 'package:ippo/modules/food/food_diary.dart';
 import 'package:ippo/modules/habits/habit_log.dart';
@@ -32,7 +33,7 @@ void main() {
   });
 
   test('every event is read once; the cut-off line is reported', () {
-    expect(eventLog.events, hasLength(57));
+    expect(eventLog.events, hasLength(61));
     expect(eventLog.problems, hasLength(1));
     expect(eventLog.problems.single.reason, 'not valid JSON');
     expect(eventLog.newerVersionEventCount, 1);
@@ -89,6 +90,20 @@ void main() {
     expect(pushUps.map((set) => set.value), [10, 12, 11]);
     expect(log.setsOn('2026-03-02', ids['Push-up']!).single.value, 14);
     expect(log.setsOn('2026-03-01', ids['Plank']!).single.value, 60);
+  });
+
+  test('exercise: a changed unit; each set keeps its own', () {
+    final log = ExerciseLog.fromEvents(eventLog.events);
+    final hold = log.activeExercises.singleWhere(
+      (exercise) => exercise.name == 'Hollow hold',
+    );
+    expect(hold.measuredIn, MeasuredIn.seconds);
+    expect(hold.description, 'Arms overhead');
+    final sets = log.setsOn('2026-03-03', hold.id);
+    expect(sets.map((set) => (set.value, set.measuredIn)), [
+      (10, MeasuredIn.reps),
+      (30, MeasuredIn.seconds),
+    ]);
   });
 
   test('exercise: the goal of a day, from its date on', () {

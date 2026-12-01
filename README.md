@@ -70,10 +70,12 @@ calories, protein, carbs and fat against your limit, along with any
 vitamins and minerals your labels list. You can set your own daily
 goals, and log your weight there too.
 
-**Exercise.** Add the exercises you do, counted in reps or in seconds.
-Each set takes one tap, and your last session sits right next to today,
-so you can see whether you're getting stronger. Your daily steps go
-here as well.
+**Exercise.** Build the exercises you do, counted in reps or in
+seconds, each with an optional goal: the days of the week you plan it
+and how many sets of how many reps (such as "Saturdays, 3 × 20"). On
+those days it comes first. Tap it and it's stamped onto the day,
+filled in from the goal or your last session. Change any number to what
+you did, then save. Your daily steps go here as well.
 
 **Sleep.** Note when you woke up and when you went to bed. "Going to bed
 now" fills in the time for you. Naps go here too, and last night shows

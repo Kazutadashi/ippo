@@ -1,34 +1,34 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The exercise module's main screen: one card per exercise, where the
-/// day's sets are added. The exercises planned for the day come first;
-/// the others are folded away below them.
+/// The exercise module's main screen, the tracker: the day's exercises
+/// as a list, each opening a screen to log what was done.
 library;
 
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
-import '../../../core/save_or_show_error.dart';
-import '../../../core/undo_message.dart';
+import '../../../core/widgets/dumbbell_icon.dart';
 import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/tab_app_bar.dart';
 import '../exercise.dart';
-import '../exercise_actions.dart';
+import '../exercise_goal.dart';
 import '../exercise_log.dart';
-import '../exercise_set.dart';
-import 'edit_set_screen.dart';
-import 'exercise_cards.dart';
 import 'exercise_form_screen.dart';
+import 'exercise_log_screen.dart';
 import 'steps_card.dart';
 
-/// Shows the day's exercises with their sets and a quick way to add more.
+/// The tracker: the day's steps, then one row per exercise.
 ///
-/// On a day some exercises have a goal for (see `ExerciseGoal`), those
-/// come first, with any other exercise already done that day; the rest
-/// are behind "Other exercises", one tap away, so an unplanned set is
-/// still quick to log. On a day without goals, every exercise is shown.
+/// Exercises are built in their own form (name, unit, goal); here they
+/// are only used. Tapping one opens [ExerciseLogScreen], which stamps it
+/// onto the day, filled in from its goal.
+///
+/// On a day some exercises are planned for, those come first, in a
+/// "Planned" card, with any other exercise already done that day. The
+/// rest are behind "Other exercises", one tap away. On a day without a
+/// plan, every exercise is in one card.
 class ExerciseHomeScreen extends StatefulWidget {
   /// Creates the screen.
   const ExerciseHomeScreen({super.key, required this.appState});
@@ -48,47 +48,9 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
   /// Whether the exercises not planned for the day are shown.
   bool _isShowingOthers = false;
 
-  ExerciseLog _currentLog() => ExerciseLog.of(widget.appState);
-
   void _open(Widget screen) {
     Navigator.of(context)
         .push(MaterialPageRoute<void>(builder: (context) => screen));
-  }
-
-  /// Adds one set, then offers to undo it, in case the tap was a
-  /// mistake.
-  Future<void> _addSet(Exercise exercise, int value) async {
-    final actions = ExerciseActions(widget.appState);
-    final messenger = ScaffoldMessenger.of(context);
-    final date = formatDate(shownDay);
-    String? setId;
-    final saved = await saveOrShowError(context, () async {
-      final event = await actions.recordSet(
-        date: date,
-        exercise: exercise,
-        setNumber: _currentLog().setsOn(date, exercise.id).length + 1,
-        value: value,
-      );
-      setId = event.id;
-    });
-    final addedId = setId;
-    if (saved && addedId != null) {
-      showUndoMessage(
-        messenger,
-        message: 'Set added to ${exercise.name}',
-        onUndo: () => actions.deleteSet(addedId),
-      );
-    }
-  }
-
-  void _editSet(Exercise exercise, ExerciseSet set) {
-    _open(
-      EditSetScreen(
-        appState: widget.appState,
-        exercise: exercise,
-        existingSet: set,
-      ),
-    );
   }
 
   @override
@@ -107,11 +69,11 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
         child: ListenableBuilder(
           listenable: widget.appState,
           builder: (context, _) {
-            final log = _currentLog();
+            final log = ExerciseLog.of(widget.appState);
+            final date = formatDate(shownDay);
             return ListView(
               // Pull to refresh works even when the content is short.
               physics: const AlwaysScrollableScrollPhysics(),
-
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
               children: [
                 if (log.invalidCount > 0)
@@ -119,19 +81,11 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                     '${log.invalidCount} items in the data could not be read '
                     'and are not shown.',
                   ),
-                if (log.activeExercises.isEmpty)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 24),
-                    child: NoteText(
-                      'Tap "New exercise" to start. Each exercise gets a card '
-                      'where you add the day\'s sets and reps.',
-                    ),
-                  ),
                 // The day's steps first: one number, typed in once a day.
                 StepsCard(
                   appState: widget.appState,
-                  date: formatDate(shownDay),
-                  saved: log.stepsOn(formatDate(shownDay)),
+                  date: date,
+                  saved: log.stepsOn(date),
                 ),
                 // A new exercise, just above the exercises: in the right
                 // half, where Add food is on the Food tab.
@@ -151,14 +105,15 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                     ),
                   ],
                 ),
-                // Says once how to fix a mistake, which is otherwise
-                // hidden.
-                if (log.activeExercises.isNotEmpty)
+                if (log.activeExercises.isEmpty)
                   const Padding(
-                    padding: EdgeInsets.symmetric(vertical: Spacing.small),
-                    child: NoteText('Tap a set to change or remove it.'),
+                    padding: EdgeInsets.only(top: 24),
+                    child: NoteText(
+                      'Tap "New exercise" to build one: its name, and a goal '
+                      'if you like. Then tap it here to log what you did.',
+                    ),
                   ),
-                ..._exerciseCards(log),
+                ..._exerciseCards(log, date),
               ],
             );
           },
@@ -167,23 +122,22 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     );
   }
 
-  /// The cards for the day shown: the day's exercises (planned or
-  /// already done), then the others behind a button. Without a plan for
-  /// the day, simply every exercise.
-  List<Widget> _exerciseCards(ExerciseLog log) {
-    final date = formatDate(shownDay);
+  /// The cards of exercises for the day shown.
+  List<Widget> _exerciseCards(ExerciseLog log, String date) {
     final exercises = log.activeExercises;
+    if (exercises.isEmpty) {
+      return const [];
+    }
     bool isPlanned(Exercise exercise) =>
         log.goalOn(exercise.id, date)?.isPlannedOn(shownDay) ?? false;
     if (!exercises.any(isPlanned)) {
-      return [for (final exercise in exercises) _card(log, exercise)];
+      return [_card('Exercises', exercises, log, date)];
     }
-    bool isForToday(Exercise exercise) =>
+    bool isForTheDay(Exercise exercise) =>
         isPlanned(exercise) || log.setsOn(date, exercise.id).isNotEmpty;
-    final others = exercises.where((e) => !isForToday(e)).toList();
+    final others = exercises.where((e) => !isForTheDay(e)).toList();
     return [
-      for (final exercise in exercises.where(isForToday))
-        _card(log, exercise),
+      _card('Planned', exercises.where(isForTheDay).toList(), log, date),
       if (others.isNotEmpty)
         Align(
           alignment: Alignment.centerLeft,
@@ -200,39 +154,131 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             ),
           ),
         ),
-      if (_isShowingOthers)
-        for (final exercise in others) _card(log, exercise),
+      if (_isShowingOthers && others.isNotEmpty)
+        _card('Other exercises', others, log, date),
     ];
   }
 
-  /// The card of [exercise] for the day shown.
-  Widget _card(ExerciseLog log, Exercise exercise) {
-    final date = formatDate(shownDay);
-    final previous = log.previousSessionOf(exercise.id, date);
-    // The goal as it was on the day shown, so looking back shows the
-    // goal of that time.
-    final goal = log.goalOn(exercise.id, date);
-    final isPlanned = goal?.isPlannedOn(shownDay) ?? false;
-    return ExerciseCard(
-      // A key per exercise keeps each card's typed numbers with the
-      // right card when the list changes.
-      key: ValueKey(exercise.id),
-      exercise: exercise,
-      day: shownDay,
-      daySets: log.setsOn(date, exercise.id),
-      previousDate: previous == null ? null : parseDate(previous.date),
-      previousSets: previous == null ? const [] : previous.sets,
-      goal: goal,
-      isPlanned: isPlanned,
-      // On a planned day, start at the goal, so a set that meets it is
-      // one tap; otherwise at the last set, as the next is often close.
-      startValue: isPlanned
-          ? goal!.value
-          : log.lastSetOf(exercise.id)?.value ?? goal?.value,
-      onAddSet: (value) => _addSet(exercise, value),
-      onEditSet: (set) => _editSet(exercise, set),
-      onEdit: () => _open(
-        ExerciseFormScreen(appState: widget.appState, exercise: exercise),
+  /// A card titled [title] with a row per exercise.
+  Widget _card(
+    String title,
+    List<Exercise> exercises,
+    ExerciseLog log,
+    String date,
+  ) {
+    return SectionCard(
+      children: [
+        CardHeader(iconWidget: const DumbbellIcon(), title: title),
+        for (final exercise in exercises)
+          _ExerciseRow(
+            key: ValueKey(exercise.id),
+            exercise: exercise,
+            goal: log.goalOn(exercise.id, date),
+            day: shownDay,
+            setValues: [
+              for (final set in log.setsOn(date, exercise.id)) set.value,
+            ],
+            setsReached:
+                log
+                    .goalOn(exercise.id, date)
+                    ?.setsReached(log.setsOn(date, exercise.id)) ??
+                0,
+            onTap: () => _open(
+              ExerciseLogScreen(
+                appState: widget.appState,
+                exercise: exercise,
+                day: shownDay,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// One exercise in the tracker: its name, what was done on the day (or
+/// its goal), and how far the goal is, such as `2/3`. Tap it to log.
+class _ExerciseRow extends StatelessWidget {
+  const _ExerciseRow({
+    super.key,
+    required this.exercise,
+    required this.goal,
+    required this.day,
+    required this.setValues,
+    required this.setsReached,
+    required this.onTap,
+  });
+
+  final Exercise exercise;
+  final ExerciseGoal? goal;
+  final DateTime day;
+  final List<int> setValues;
+  final int setsReached;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final goal = this.goal;
+    final isPlanned = goal?.isPlannedOn(day) ?? false;
+    final done = setValues.isEmpty
+        ? null
+        : '${setValues.join(' · ')} ${exercise.measuredIn.unit}';
+    final goalText = goal == null
+        ? null
+        : isPlanned
+        ? 'Goal ${goal.describe()}'
+        : 'Goal ${goal.describeDays()} · ${goal.describe()}';
+    final subtitle = [?done, ?goalText];
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(exercise.name),
+      subtitle: subtitle.isEmpty
+          ? const Text('Tap to log')
+          : Text(subtitle.join('\n')),
+      isThreeLine: subtitle.length > 1,
+      onTap: onTap,
+      trailing: isPlanned
+          ? _Progress(reached: setsReached, planned: goal!.sets)
+          : Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+      titleTextStyle: textTheme.titleMedium,
+    );
+  }
+}
+
+/// How many of the goal's sets are done, `2/3`, with a check mark once
+/// all are.
+class _Progress extends StatelessWidget {
+  const _Progress({required this.reached, required this.planned});
+
+  final int reached;
+  final int planned;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDone = reached >= planned;
+    // Never more than planned: a fourth set is still "3/3".
+    final shown = isDone ? planned : reached;
+    return Semantics(
+      label: '$shown of $planned sets done',
+      excludeSemantics: true,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (isDone) ...[
+            Icon(Icons.check_circle, size: 20, color: colors.primary),
+            const SizedBox(width: Spacing.tight),
+          ],
+          Text(
+            '$shown/$planned',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: isDone ? colors.primary : colors.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+        ],
       ),
     );
   }

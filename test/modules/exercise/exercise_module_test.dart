@@ -153,28 +153,14 @@ void main() {
     await addSets(pullUp, day1, 5, 1);
     final set = currentLog().setsOn(day1, pullUp.id).single;
 
-    await actions.changeSet(
-      set,
-      measuredIn: MeasuredIn.reps,
-      value: 6,
-      weightKg: 10,
-      repsInReserve: 2,
-    );
+    await actions.changeSet(set, value: 6, weightKg: 10);
     var changed = (await logFromDisk()).setsOn(day1, pullUp.id).single;
     expect(changed.value, 6);
     expect(changed.weightKg, 10);
-    expect(changed.repsInReserve, 2);
 
-    await actions.changeSet(
-      set,
-      measuredIn: MeasuredIn.reps,
-      value: 6,
-      weightKg: null,
-      repsInReserve: null,
-    );
+    await actions.changeSet(set, value: 6, weightKg: null);
     changed = (await logFromDisk()).setsOn(day1, pullUp.id).single;
     expect(changed.weightKg, isNull);
-    expect(changed.repsInReserve, isNull);
 
     await actions.deleteSet(set.id);
     expect((await logFromDisk()).setsOn(day1, pullUp.id), isEmpty);
@@ -182,12 +168,34 @@ void main() {
     expect((await logFromDisk()).setsOn(day1, pullUp.id), hasLength(1));
   });
 
-  test('renaming and deleting an exercise', () async {
+  test('changing and deleting an exercise', () async {
     final pushUp = await createExercise('Push-up', MeasuredIn.reps);
     await addSets(pushUp, day1, 10, 1);
 
-    await actions.renameExercise(pushUp.id, 'Knee push-up');
-    expect((await logFromDisk()).exercises[pushUp.id]!.name, 'Knee push-up');
+    // Nothing changed: nothing written.
+    expect(
+      await actions.changeExercise(
+        pushUp,
+        name: 'Push-up',
+        measuredIn: MeasuredIn.reps,
+        description: '',
+      ),
+      isNull,
+    );
+    await actions.changeExercise(
+      pushUp,
+      name: 'Knee push-up',
+      measuredIn: MeasuredIn.reps,
+      description: '  Knees on a mat  ',
+    );
+    // Only the fields that changed are written.
+    expect(lastWrittenEvent()['data'], {
+      'target_id': pushUp.id,
+      'changes': {'name': 'Knee push-up', 'description': 'Knees on a mat'},
+    });
+    final renamed = (await logFromDisk()).exercises[pushUp.id]!;
+    expect(renamed.name, 'Knee push-up');
+    expect(renamed.description, 'Knees on a mat');
 
     await actions.deleteExercise(pushUp.id);
     final log = await logFromDisk();
@@ -198,9 +206,14 @@ void main() {
   test('a goal is saved from its day on and never changes past days', () async {
     final lunge = await createExercise('Lunge', MeasuredIn.reps);
     await actions.setGoal(
-      exercise: lunge,
+      exerciseId: lunge.id,
       date: day2,
-      goal: ExerciseGoal(days: [1], sets: 3, value: 20),
+      goal: ExerciseGoal(
+        days: [1],
+        sets: 3,
+        value: 20,
+        measuredIn: MeasuredIn.reps,
+      ),
     );
     expect(lastWrittenEvent()['type'], 'goal_recorded');
     expect(lastWrittenEvent()['data'], {
@@ -218,16 +231,21 @@ void main() {
 
     // A new goal from a later day leaves the days before it alone.
     await actions.setGoal(
-      exercise: lunge,
+      exerciseId: lunge.id,
       date: '2026-12-01',
-      goal: ExerciseGoal(days: [1, 6], sets: 3, value: 25),
+      goal: ExerciseGoal(
+        days: [1, 6],
+        sets: 3,
+        value: 25,
+        measuredIn: MeasuredIn.reps,
+      ),
     );
     log = await logFromDisk();
     expect(log.goalOn(lunge.id, day2)!.value, 20);
     expect(log.goalOn(lunge.id, '2026-12-01')!.days, [1, 6]);
 
     // Removing it writes a goal without days.
-    await actions.setGoal(exercise: lunge, date: '2027-01-01', goal: null);
+    await actions.setGoal(exerciseId: lunge.id, date: '2027-01-01', goal: null);
     expect(lastWrittenEvent()['data'], {
       'exercise_id': lunge.id,
       'date': '2027-01-01',
@@ -240,9 +258,14 @@ void main() {
   test('a goal in seconds is stored as seconds', () async {
     final plank = await createExercise('Plank', MeasuredIn.seconds);
     await actions.setGoal(
-      exercise: plank,
+      exerciseId: plank.id,
       date: day1,
-      goal: ExerciseGoal(days: [7, 6, 6], sets: 3, value: 60),
+      goal: ExerciseGoal(
+        days: [7, 6, 6],
+        sets: 3,
+        value: 60,
+        measuredIn: MeasuredIn.seconds,
+      ),
     );
     final data = lastWrittenEvent()['data'] as Map<String, Object?>;
     // Days in order, each once.
@@ -254,10 +277,21 @@ void main() {
   test('a goal that is not valid is counted and skipped', () async {
     final squat = await createExercise('Squat', MeasuredIn.reps);
     for (final bad in [
-      {'days': [0], 'sets': 3, 'reps': 10},
+      {
+        'days': [0],
+        'sets': 3,
+        'reps': 10,
+      },
       {'days': <int>[], 'sets': 3, 'reps': 10},
-      {'days': [1], 'sets': 0, 'reps': 10},
-      {'days': [1], 'sets': 3},
+      {
+        'days': [1],
+        'sets': 0,
+        'reps': 10,
+      },
+      {
+        'days': [1],
+        'sets': 3,
+      },
     ]) {
       await appState.writeEvent(
         module: 'exercise',
@@ -272,13 +306,19 @@ void main() {
 
   test('sets reaching the goal are counted; bigger sets do not make up '
       'for missing ones', () {
-    final goal = ExerciseGoal(days: [1], sets: 3, value: 20);
+    final goal = ExerciseGoal(
+      days: [1],
+      sets: 3,
+      value: 20,
+      measuredIn: MeasuredIn.reps,
+    );
     ExerciseSet set(int value) => ExerciseSet(
       id: 'set-$value',
       exerciseId: 'push-up',
       date: day1,
       setNumber: 1,
       value: value,
+      measuredIn: MeasuredIn.reps,
       weightKg: null,
       repsInReserve: null,
       note: null,
@@ -288,14 +328,115 @@ void main() {
     // Two sets of 30 are two sets reaching 20, not three.
     expect(goal.setsReached([set(30), set(30)]), 2);
     expect(goal.setsReached([set(20), set(19), set(20), set(20)]), 3);
-    expect(goal.describe(MeasuredIn.reps), '3 × 20 reps');
+    expect(goal.describe(), '3 × 20 reps');
     expect(goal.isPlannedOn(DateTime(2026, 11, 30)), isTrue); // a Monday
     expect(goal.isPlannedOn(DateTime(2026, 12, 6)), isFalse); // a Sunday
   });
 
+  test('saving a day writes only what changed', () async {
+    final squat = await createExercise('Squat', MeasuredIn.reps);
+    // A stamp of 3 × 20 where the last set came out at 18.
+    var written = await actions.saveDay(
+      exercise: squat,
+      date: day1,
+      savedSets: const [],
+      rows: [
+        (existing: null, value: 20, weightKg: null),
+        (existing: null, value: 20, weightKg: 5),
+        (existing: null, value: 18, weightKg: null),
+        // An emptied row is skipped.
+        (existing: null, value: null, weightKg: null),
+      ],
+    );
+    expect(written, 3);
+    var sets = (await logFromDisk()).setsOn(day1, squat.id);
+    expect(sets.map((set) => (set.setNumber, set.value, set.weightKg)), [
+      (1, 20, null),
+      (2, 20, 5.0),
+      (3, 18, null),
+    ]);
+
+    // Opened again: one changed, one emptied (deleted), one left alone,
+    // one added.
+    written = await actions.saveDay(
+      exercise: squat,
+      date: day1,
+      savedSets: sets,
+      rows: [
+        (existing: sets[0], value: 20, weightKg: null),
+        (existing: sets[1], value: 21, weightKg: 5),
+        (existing: sets[2], value: null, weightKg: null),
+        (existing: null, value: 15, weightKg: null),
+      ],
+    );
+    expect(written, 3);
+    sets = (await logFromDisk()).setsOn(day1, squat.id);
+    // The new set is numbered after the highest so far.
+    expect(sets.map((set) => (set.setNumber, set.value)), [
+      (1, 20),
+      (2, 21),
+      (4, 15),
+    ]);
+  });
+
+  test(
+    'changing the unit keeps old sets and goals in their own unit',
+    () async {
+      final hold = await createExercise('Hollow hold', MeasuredIn.reps);
+      await addSets(hold, day1, 10, 1);
+      await actions.setGoal(
+        exerciseId: hold.id,
+        date: day1,
+        goal: ExerciseGoal(
+          days: [1],
+          sets: 3,
+          value: 10,
+          measuredIn: MeasuredIn.reps,
+        ),
+      );
+      await actions.changeExercise(
+        hold,
+        name: 'Hollow hold',
+        measuredIn: MeasuredIn.seconds,
+        description: '',
+      );
+      var log = await logFromDisk();
+      final changed = log.exercises[hold.id]!;
+      expect(changed.measuredIn, MeasuredIn.seconds);
+      await actions.recordSet(
+        date: day2,
+        exercise: changed,
+        setNumber: 1,
+        value: 30,
+      );
+      log = await logFromDisk();
+      final old = log.setsOn(day1, hold.id).single;
+      expect((old.value, old.measuredIn), (10, MeasuredIn.reps));
+      expect(log.setsOn(day2, hold.id).single.measuredIn, MeasuredIn.seconds);
+      expect(log.goalOn(hold.id, day2)!.measuredIn, MeasuredIn.reps);
+
+      // Changing the old set keeps its field: reps, never seconds.
+      await actions.changeSet(old, value: 11, weightKg: null);
+      final data = lastWrittenEvent()['data'] as Map<String, Object?>;
+      expect(data['changes'], {'reps': 11, 'weight_kg': null});
+      // A set in another unit never counts toward the goal.
+      final goal = ExerciseGoal(
+        days: [1],
+        sets: 1,
+        value: 10,
+        measuredIn: MeasuredIn.seconds,
+      );
+      expect(goal.setsReached([old]), 0);
+    },
+  );
+
   test('goal days are described in short', () {
-    String days(List<int> numbers) =>
-        ExerciseGoal(days: numbers, sets: 1, value: 1).describeDays();
+    String days(List<int> numbers) => ExerciseGoal(
+      days: numbers,
+      sets: 1,
+      value: 1,
+      measuredIn: MeasuredIn.reps,
+    ).describeDays();
     expect(days([1]), 'Mon');
     expect(days([1, 3, 5]), 'Mon, Wed, Fri');
     expect(days([6, 7]), 'Weekends');

@@ -70,8 +70,7 @@ class ExerciseLog {
 
     final goals = <GoalRecord>[];
     for (final event in events) {
-      if (event.module != exerciseModuleName ||
-          event.type != 'goal_recorded') {
+      if (event.module != exerciseModuleName || event.type != 'goal_recorded') {
         continue;
       }
       final record = _readGoal(event.data);

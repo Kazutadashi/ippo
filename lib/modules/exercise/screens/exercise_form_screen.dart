@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Creating or changing an exercise.
+/// The exercise builder: everything about an exercise in one form.
 library;
 
 import 'package:material_ui/material_ui.dart';
@@ -11,14 +11,22 @@ import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/discard_guard.dart';
 import '../../../core/widgets/section_card.dart';
+import '../../../core/widgets/time_fields.dart';
 import '../exercise.dart';
 import '../exercise_actions.dart';
 import '../exercise_goal.dart';
 import '../exercise_log.dart';
 
-/// The form for an exercise: its name, whether it counts reps or
-/// seconds, and an optional goal (the days it is planned for, and how
-/// many sets of how many reps or seconds).
+/// The form that builds an exercise: its name, whether it counts reps
+/// or seconds, a description, and its goal (the days of the week it is
+/// planned for, how many sets of how many reps or seconds, and the day
+/// the goal starts).
+///
+/// The exercise and its goal are kept apart in the data: the exercise
+/// is one thing with a stable id, and each goal is a dated record for
+/// that id (`goal_recorded`), so changing a goal never changes the days
+/// before it. What was done is logged on the Exercise tab, against the
+/// same id.
 class ExerciseFormScreen extends StatefulWidget {
   /// Creates the form for a new exercise, or for changing [exercise].
   const ExerciseFormScreen({super.key, required this.appState, this.exercise});
@@ -34,39 +42,46 @@ class ExerciseFormScreen extends StatefulWidget {
 }
 
 class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
+  late final ExerciseLog _log = ExerciseLog.of(widget.appState);
+
+  /// The goal in force today, which the form starts with.
+  late final ExerciseGoal? _todaysGoal = widget.exercise == null
+      ? null
+      : _log.goalOn(widget.exercise!.id, formatDate(today()));
+
   late final TextEditingController _nameField = TextEditingController(
     text: widget.exercise?.name ?? '',
   );
+  late final TextEditingController _descriptionField = TextEditingController(
+    text: widget.exercise?.description ?? '',
+  );
   late MeasuredIn _measuredIn = widget.exercise?.measuredIn ?? MeasuredIn.reps;
-  String? _nameProblem;
-
-  /// Today, the first day a goal saved here applies to.
-  final String _today = formatDate(today());
-
-  /// The goal that applies today, as the form starts with.
-  late final ExerciseGoal? _savedGoal = widget.exercise == null
-      ? null
-      : ExerciseLog.of(widget.appState).goalOn(widget.exercise!.id, _today);
 
   /// The goal's days (1 is Monday, 7 Sunday). No days means no goal.
-  late final Set<int> _goalDays = {...?_savedGoal?.days};
+  late final Set<int> _goalDays = {...?_todaysGoal?.days};
   late final TextEditingController _setsField = TextEditingController(
-    text: _startText(_savedGoal?.sets),
+    text: _todaysGoal == null ? '' : '${_todaysGoal.sets}',
   );
   late final TextEditingController _valueField = TextEditingController(
-    text: _startText(_savedGoal?.value),
+    text: _todaysGoal == null ? '' : '${_todaysGoal.value}',
   );
-  String? _goalProblem;
 
-  static String _startText(int? number) => number == null ? '' : '$number';
+  /// The first day the goal as filled in applies to.
+  DateTime _goalStart = today();
+
+  String? _nameProblem;
+  String? _goalProblem;
 
   @override
   void dispose() {
     _nameField.dispose();
+    _descriptionField.dispose();
     _setsField.dispose();
     _valueField.dispose();
     super.dispose();
   }
+
+  String _unitWord() => _measuredIn == MeasuredIn.reps ? 'reps' : 'seconds';
 
   /// The goal as filled in: null for no goal (no days picked), or a
   /// message saying what is missing.
@@ -88,41 +103,51 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
         problem: 'Enter the ${_unitWord()} of each set as a whole number.',
       );
     }
-    return (
-      goal: ExerciseGoal(days: _goalDays, sets: sets, value: value),
-      problem: null,
+    final goal = ExerciseGoal(
+      days: _goalDays,
+      sets: sets,
+      value: value,
+      measuredIn: _measuredIn,
     );
+    return (goal: goal, problem: null);
   }
 
-  String _unitWord() => _measuredIn == MeasuredIn.reps ? 'reps' : 'seconds';
-
   Future<void> _save() async {
-    final problem = checkExerciseName(_nameField.text);
-    final (:goal, problem: goalProblem) = _readGoal();
+    final nameProblem = checkExerciseName(_nameField.text);
+    final (:goal, :problem) = _readGoal();
     setState(() {
-      _nameProblem = problem;
-      _goalProblem = goalProblem;
+      _nameProblem = nameProblem;
+      _goalProblem = problem;
     });
-    if (problem != null || goalProblem != null) {
+    if (nameProblem != null || problem != null) {
       return;
     }
     final actions = ExerciseActions(widget.appState);
     final exercise = widget.exercise;
+    final start = formatDate(_goalStart);
     final saved = await saveOrShowError(context, () async {
-      var saving = exercise;
-      if (saving == null) {
+      String exerciseId;
+      if (exercise == null) {
         final created = await actions.createExercise(
           name: _nameField.text,
           measuredIn: _measuredIn,
+          description: _descriptionField.text,
         );
-        saving = ExerciseLog.of(widget.appState).exercises[created.id]!;
-      } else if (_nameField.text.trim() != saving.name) {
-        await actions.renameExercise(saving.id, _nameField.text);
+        exerciseId = created.id;
+      } else {
+        await actions.changeExercise(
+          exercise,
+          name: _nameField.text,
+          measuredIn: _measuredIn,
+          description: _descriptionField.text,
+        );
+        exerciseId = exercise.id;
       }
-      // Only a goal that changed is written, so the record of goals
-      // holds real changes only.
-      if (goal != _savedGoal) {
-        await actions.setGoal(exercise: saving, date: _today, goal: goal);
+      // A goal is written only when it differs from the one already in
+      // force on its first day, so the record of goals holds real
+      // changes only.
+      if (goal != _log.goalOn(exerciseId, start)) {
+        await actions.setGoal(exerciseId: exerciseId, date: start, goal: goal);
       }
     });
     if (saved && mounted) {
@@ -153,14 +178,18 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   String _snapshot() => [
     _nameField.text,
     _measuredIn.name,
+    _descriptionField.text,
     (_goalDays.toList()..sort()).join(','),
     _setsField.text,
     _valueField.text,
+    formatDate(_goalStart),
   ].join('\n');
 
   @override
   Widget build(BuildContext context) {
-    final isEditing = widget.exercise != null;
+    final exercise = widget.exercise;
+    final isEditing = exercise != null;
+    final unitChanged = isEditing && _measuredIn != exercise.measuredIn;
     return DiscardGuard(
       snapshot: _snapshot,
       child: Scaffold(
@@ -186,41 +215,41 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
                 errorText: _nameProblem,
               ),
             ),
-            const SizedBox(height: 16),
-            if (isEditing) ...[
-              // Fixed once created, because past sets were counted in this
-              // unit. So it is shown as information, not as a dead control.
-              InfoValue(
-                label: 'Counted in',
-                value: _measuredIn == MeasuredIn.reps ? 'Reps' : 'Seconds',
-              ),
-              const SizedBox(height: Spacing.tight),
-              const NoteText(
-                'This cannot be changed, so past sets keep their meaning.',
-              ),
-            ] else ...[
-              const FieldLabel('Counted in'),
-              SegmentedButton<MeasuredIn>(
-                expandedInsets: EdgeInsets.zero,
-                segments: const [
-                  ButtonSegment(value: MeasuredIn.reps, label: Text('Reps')),
-                  ButtonSegment(
-                    value: MeasuredIn.seconds,
-                    label: Text('Seconds'),
-                  ),
-                ],
-                selected: {_measuredIn},
-                showSelectedIcon: false,
-                onSelectionChanged: (choice) =>
-                    setState(() => _measuredIn = choice.single),
-              ),
-              const SizedBox(height: Spacing.tight),
-              const NoteText(
-                'Reps for push-ups or squats, seconds for a plank or a '
-                'hang. This cannot be changed later.',
-              ),
-            ],
             const SizedBox(height: 20),
+            const FieldLabel('Counted in'),
+            SegmentedButton<MeasuredIn>(
+              expandedInsets: EdgeInsets.zero,
+              segments: const [
+                ButtonSegment(value: MeasuredIn.reps, label: Text('Reps')),
+                ButtonSegment(
+                  value: MeasuredIn.seconds,
+                  label: Text('Seconds'),
+                ),
+              ],
+              selected: {_measuredIn},
+              showSelectedIcon: false,
+              onSelectionChanged: (choice) =>
+                  setState(() => _measuredIn = choice.single),
+            ),
+            const SizedBox(height: Spacing.tight),
+            NoteText(
+              unitChanged
+                  ? 'Sets already saved keep the unit they were saved in.'
+                  : 'Reps for push-ups or squats, seconds for a plank or a '
+                        'hang.',
+            ),
+            const SizedBox(height: 20),
+            TextField(
+              controller: _descriptionField,
+              textCapitalization: TextCapitalization.sentences,
+              minLines: 1,
+              maxLines: 4,
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+                hintText: 'Form cues, equipment, where it is from',
+              ),
+            ),
+            const SizedBox(height: 28),
             ..._goalFields(),
             if (isEditing)
               DeleteButton(label: 'Delete this exercise', onPressed: _delete),
@@ -258,45 +287,59 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
     );
   }
 
-  /// The goal: a chip per day of the week, then "3 × 20" (sets × reps).
-  ///
-  /// Saturday and Sunday are there like any other day. The goal is a
-  /// plan: on its days, the Exercise tab shows the exercise first, with
-  /// how many sets reached the goal so far.
+  /// The goal: a heading, a chip per day of the week, then "3 × 20"
+  /// (sets × reps) and the day it starts.
   List<Widget> _goalFields() {
+    final textTheme = Theme.of(context).textTheme;
     return [
-      const FieldLabel('Goal days'),
+      Text('Goal', style: textTheme.titleMedium),
+      const SizedBox(height: Spacing.tight),
+      const NoteText(
+        'Optional. Pick the days you plan to do it; pick none for no '
+        'goal. On those days it is listed first on the Exercise tab, and '
+        'logging it starts from the goal.',
+      ),
+      const SizedBox(height: Spacing.medium),
+      const FieldLabel('Days'),
       Wrap(
         spacing: Spacing.tight,
         runSpacing: Spacing.tight,
-        children: [
-          for (var day = 1; day <= 7; day++) _dayChip(day),
-        ],
-      ),
-      const SizedBox(height: Spacing.tight),
-      const NoteText(
-        'Optional. On these days the exercise is shown first, with its '
-        'goal. Pick no days for no goal. A change applies from today; '
-        'past days keep the goal they had.',
+        children: [for (var day = 1; day <= 7; day++) _dayChip(day)],
       ),
       if (_goalDays.isNotEmpty) ...[
-        const SizedBox(height: Spacing.medium),
+        const SizedBox(height: 20),
         // Reads like the goal is written: "3 × 20".
         Row(
           children: [
-            _GoalNumberField(controller: _setsField, label: 'Sets'),
+            Expanded(
+              child: _GoalNumberField(controller: _setsField, label: 'Sets'),
+            ),
             const SizedBox(width: Spacing.small),
             const Text('×'),
             const SizedBox(width: Spacing.small),
-            _GoalNumberField(
-              controller: _valueField,
-              label: _measuredIn == MeasuredIn.reps
-                  ? 'Reps each'
-                  : 'Seconds each',
+            Expanded(
+              child: _GoalNumberField(
+                controller: _valueField,
+                label: _measuredIn == MeasuredIn.reps
+                    ? 'Reps each'
+                    : 'Seconds each',
+              ),
             ),
           ],
         ),
       ],
+      const SizedBox(height: 20),
+      DateField(
+        label: 'Goal starts on',
+        day: _goalStart,
+        allowsFuture: true,
+        onChanged: (day) => setState(() => _goalStart = day),
+      ),
+      const SizedBox(height: Spacing.tight),
+      const NoteText(
+        'A change applies from this day on, until the next goal you set; '
+        'days before it keep the goal they had.',
+      ),
       if (_goalProblem != null) ...[
         const SizedBox(height: Spacing.small),
         ProblemText(_goalProblem!),
@@ -305,8 +348,7 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   }
 }
 
-/// A small field for one number of the goal, labeled for screen readers
-/// and inside the field.
+/// A field for one number of the goal, labeled inside the field.
 class _GoalNumberField extends StatelessWidget {
   const _GoalNumberField({required this.controller, required this.label});
 
@@ -315,15 +357,11 @@ class _GoalNumberField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      // Room for the label "Seconds each".
-      width: 112,
-      child: TextField(
-        controller: controller,
-        keyboardType: TextInputType.number,
-        textAlign: TextAlign.center,
-        decoration: InputDecoration(labelText: label),
-      ),
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      textAlign: TextAlign.center,
+      decoration: InputDecoration(labelText: label),
     );
   }
 }

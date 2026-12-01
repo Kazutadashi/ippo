@@ -74,7 +74,8 @@ class TimeField extends StatelessWidget {
 
 /// A day the user can change, such as "Thu 19 Nov". It looks like a
 /// text field (outline and label), and tapping it opens the calendar. No
-/// day after today can be picked: nothing can be logged there yet.
+/// day after today can be picked, as nothing can be logged there yet,
+/// unless [allowsFuture] (for a plan, such as a goal from next week).
 class DateField extends StatelessWidget {
   /// Creates the field showing [day] with [label].
   const DateField({
@@ -82,6 +83,7 @@ class DateField extends StatelessWidget {
     required this.label,
     required this.day,
     required this.onChanged,
+    this.allowsFuture = false,
   });
 
   /// What the day is, for example `Day`.
@@ -93,8 +95,11 @@ class DateField extends StatelessWidget {
   /// Called with the newly picked day.
   final ValueChanged<DateTime> onChanged;
 
+  /// Whether a day after today can be picked (up to a year ahead).
+  final bool allowsFuture;
+
   Future<void> _pick(BuildContext context) async {
-    final last = today();
+    final last = allowsFuture ? addDays(today(), 366) : today();
     final picked = await showDatePicker(
       context: context,
       initialDate: day.isAfter(last) ? last : day,

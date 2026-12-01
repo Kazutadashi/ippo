@@ -35,7 +35,7 @@ class ReadingTest(unittest.TestCase):
     def test_every_event_is_read_once(self):
         # 39 events were written; one needs a newer version. The conflict
         # copy only repeats events, and the hidden file is not read.
-        self.assertEqual(len(self.data.events), 57)
+        self.assertEqual(len(self.data.events), 61)
         self.assertTrue(self.data.events["id"].is_unique)
         self.assertNotIn("019cffff-0000-7000-8000-00000000ffff", set(self.data.events["id"]))
 
@@ -55,7 +55,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_devices(self):
         devices = self.data.devices().set_index("device_name")
-        self.assertEqual(devices.loc["my-phone", "events"], 54)
+        self.assertEqual(devices.loc["my-phone", "events"], 58)
         self.assertEqual(devices.loc["my-desktop", "events"], 3)
 
     def test_a_folder_without_events_is_explained(self):
@@ -137,6 +137,8 @@ class ExerciseTest(unittest.TestCase):
             ("Push-up", 10, "reps"), ("Push-up", 12, "reps"), ("Push-up", 11, "reps"),
             ("Plank", 60, "seconds"),
             ("Push-up", 14, "reps"),   # changed from 13; the 9 was deleted
+            # The unit changed between these two: each keeps its own.
+            ("Hollow hold", 10, "reps"), ("Hollow hold", 30, "seconds"),
         ])
 
     def test_best_set_per_day(self):
@@ -144,6 +146,9 @@ class ExerciseTest(unittest.TestCase):
         push_ups = days[days["exercise"] == "Push-up"]
         self.assertEqual(list(push_ups["best"]), [12, 14])
         self.assertEqual(list(push_ups["sets"]), [3, 1])
+        # A day with sets in two units has a row for each unit.
+        hold = days[days["exercise"] == "Hollow hold"]
+        self.assertEqual(list(zip(hold["unit"], hold["total"])), [("reps", 10), ("seconds", 30)])
 
     def test_goals_apply_from_their_date(self):
         goals = self.data.exercise_goals()
@@ -272,7 +277,7 @@ class DailyTest(unittest.TestCase):
             self.assertEqual(sleep.loc[0, "woke_up_utc"], "2026-03-01T06:00:00.000+00:00")
             self.assertEqual(sleep.loc[0, "woke_up_local"], "2026-03-01T07:00:00.000")
             events = pd.read_csv(Path(out) / "events.csv")
-            self.assertEqual(len(events), 57)
+            self.assertEqual(len(events), 61)
 
     def test_data_package_describes_every_column_of_every_file(self):
         with tempfile.TemporaryDirectory() as out:
