@@ -112,10 +112,11 @@ void main() {
     expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
     expect(find.text(describeToday(today())), findsOneWidget);
     // A tile per module, all waiting for data, and no week yet: three
-    // quiet dashes, and Exercise says its steps are not in yet.
+    // quiet dashes, and Exercise says no sets yet, with a dash for its
+    // steps.
     expect(find.byType(HomeTileCard), findsNWidgets(4));
-    expect(find.text('–'), findsNWidgets(3));
-    expect(find.text('No steps yet'), findsOneWidget);
+    expect(find.text('–'), findsNWidgets(4));
+    expect(find.text('No sets yet'), findsOneWidget);
     expect(find.byType(WeekGrid), findsNothing);
     // Everything tappable is the gear, the Charts button, the day bar,
     // or a tile (which opens its tab).

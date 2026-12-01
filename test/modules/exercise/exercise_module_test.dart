@@ -524,20 +524,24 @@ void main() {
     const module = ExerciseModule();
     final now = DateTime.parse('${day1}T20:00:00');
     final tile = module.homeTile(appState, currentDay(now), now);
-    expect(tile.value, '6,500');
-    expect(tile.valueNote, 'steps');
+    expect(
+      tile.rows.map((row) => '${row.label} ${row.value}'),
+      contains('Steps 6,500'),
+    );
     final row = module.weekRows(appState, currentDay(now)).single;
     expect(row.label, 'Steps (k)');
     expect(row.cells.last, '6.5');
   });
 
-  test('home tile: steps, the workout, and the week', () async {
+  test('home tile: sets of the plan, exercises done, steps', () async {
     const module = ExerciseModule();
+    // A Wednesday evening.
     final now = DateTime(2026, 11, 18, 20);
     final day = currentDay(now);
     expect(
       describeTile(module.homeTile(appState, day, now)),
-      '– No steps yet | No workout yet today, Last workout none yet',
+      '– No sets yet | Nothing planned today, Last workout none yet, '
+      'Steps –',
     );
 
     final pushUp = await createExercise('Push-up', MeasuredIn.reps);
@@ -546,16 +550,39 @@ void main() {
     await actions.saveSteps(date: '2026-11-16', steps: 8000, existing: null);
     expect(
       describeTile(module.homeTile(appState, day, now)),
-      '– No steps yet | No workout yet today, Last workout 2 days ago, '
-      'Avg (7 days) 8,000 steps',
+      '– No sets yet | Nothing planned today, Last workout 2 days ago, '
+      'Steps –',
     );
 
+    // Sets without a plan: how many, and of how many exercises.
     await addSets(pushUp, '2026-11-18', 20, 1);
     await addSets(plank, '2026-11-18', 41, 1);
     await actions.saveSteps(date: '2026-11-18', steps: 10500, existing: null);
     expect(
       describeTile(module.homeTile(appState, day, now)),
-      '10,500 steps | Avg (7 days) 8,000 steps',
+      '2 sets | Exercises done 2, Steps 10,500',
+    );
+
+    // Push-ups planned on Wednesdays, 3 × 20: one of three sets done.
+    await actions.setGoal(
+      exerciseId: pushUp.id,
+      date: '2026-11-18',
+      goal: ExerciseGoal(
+        days: const [3],
+        sets: 3,
+        value: 20,
+        measuredIn: MeasuredIn.reps,
+      ),
+    );
+    await logFromDisk();
+    expect(
+      describeTile(module.homeTile(appState, day, now)),
+      '1 of 3 sets | Exercises done 0 of 1, Steps 10,500',
+    );
+    await addSets(currentLog().exercises[pushUp.id]!, '2026-11-18', 18, 2);
+    expect(
+      describeTile(module.homeTile(appState, day, now)),
+      '3 of 3 sets | Exercises done 1 of 1, Steps 10,500',
     );
     expect(module.weekRows(appState, day).first.cells, [
       null,

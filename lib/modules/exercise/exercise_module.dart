@@ -3,6 +3,8 @@
 /// The exercise module: exercises and the sets done each day.
 library;
 
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
@@ -34,38 +36,60 @@ class ExerciseModule extends IppoModule {
   @override
   Widget buildIcon() => const DumbbellIcon();
 
-  /// The steps walked on [day], the number most worth a glance; a badge
-  /// saying whether there was a workout ("4 exercises today" or "Rest
-  /// day"); then the daily average of steps and how many of the week's
-  /// days had a workout.
+  /// How the day's exercise went, at a glance: the sets done of the
+  /// sets planned ("4 of 6 sets"), a bar with a segment per planned set
+  /// (filled once logged, grouped by exercise), then how many planned
+  /// exercises are complete and the day's steps.
+  ///
+  /// Without a plan for the day, the value is the sets logged; with
+  /// nothing at all, the first row says when the last workout was.
   @override
   HomeTile homeTile(AppState appState, DateTime day, DateTime now) {
     final log = ExerciseLog.of(appState);
     final date = formatDate(day);
-    final steps = log.stepsOn(date);
     final isToday = day == currentDay(now);
-    final averageSteps = _averageSteps(log, day);
-    // Each exercise done on the day, in the order they were added.
-    final doneToday = [
-      for (final exercise in log.activeExercises)
-        if (log.setsOn(date, exercise.id).isNotEmpty) exercise.name,
-    ];
+    final progress = dayProgress(log, day);
+    final planned = progress.where((item) => item.planned > 0).toList();
+    final plannedSets = planned.fold(0, (sum, item) => sum + item.planned);
+    final doneOfPlan = planned.fold(
+      0,
+      (sum, item) => sum + math.min(item.done, item.planned),
+    );
+    final setsToday = progress.fold(0, (sum, item) => sum + item.done);
+    final complete = planned.where((item) => item.done >= item.planned);
+    final steps = log.stepsOn(date);
+    final stepsRow = TileRow(
+      'Steps',
+      steps == null ? HomeTile.unknownValue : formatThousands(steps.steps),
+    );
+
+    if (planned.isNotEmpty) {
+      return HomeTile(
+        value: '$doneOfPlan of $plannedSets',
+        valueNote: 'sets',
+        mark: DayProgressBar(items: progress),
+        rows: [
+          TileRow('Exercises done', '${complete.length} of ${planned.length}'),
+          stepsRow,
+        ],
+      );
+    }
+    if (setsToday > 0) {
+      final exercisesDone = progress.where((item) => item.done > 0).length;
+      return HomeTile(
+        value: '$setsToday',
+        valueNote: setsToday == 1 ? 'set' : 'sets',
+        mark: DayProgressBar(items: progress),
+        rows: [TileRow('Exercises done', '$exercisesDone'), stepsRow],
+      );
+    }
     return HomeTile(
-      value: steps == null
-          ? HomeTile.unknownValue
-          : formatThousands(steps.steps),
-      valueNote: steps == null ? 'No steps yet' : 'steps',
-      // One chip per exercise done: each means one exercise. A day
-      // without says so instead.
-      mark: doneToday.isEmpty ? null : _ExerciseChips(names: doneToday),
-      note: doneToday.isEmpty
-          ? (isToday ? 'No workout yet today' : 'No workout this day')
-          : null,
+      value: HomeTile.unknownValue,
+      valueNote: 'No sets yet',
+      note: isToday ? 'Nothing planned today' : 'Nothing planned',
       rows: [
-        if (doneToday.isEmpty)
-          TileRow('Last workout', _lastWorkout(log, day, isToday: isToday)),
-        if (averageSteps != null)
-          TileRow('Avg (7 days)', '${formatThousands(averageSteps)} steps'),
+        TileRow('Last workout', _lastWorkout(log, day, isToday: isToday)),
+        stepsRow,
       ],
     );
   }
@@ -179,21 +203,6 @@ String _lastWorkout(ExerciseLog log, DateTime day, {required bool isToday}) {
   return '$days days ${isToday ? 'ago' : 'before'}';
 }
 
-/// The average steps a day over the week before [day], counting only
-/// days with steps logged; null without any.
-int? _averageSteps(ExerciseLog log, DateTime day) {
-  var total = 0;
-  var days = 0;
-  for (final before in daysBefore(day)) {
-    final count = log.stepsOn(formatDate(before));
-    if (count != null) {
-      total += count.steps;
-      days++;
-    }
-  }
-  return days == 0 ? null : (total / days).round();
-}
-
 /// How many exercises have sets on [date], or null for none.
 String? _exercisesDone(ExerciseLog log, String date) {
   final done = log.activeExercises
@@ -206,66 +215,94 @@ String? _exercisesDone(ExerciseLog log, String date) {
 String? _thousands(int? steps) =>
     steps == null ? null : (steps / 1000).toStringAsFixed(1);
 
-/// The day's exercises as small chips in a fixed grid of two rows of
-/// two, so the tile keeps its height however many there are. Each chip
-/// is one exercise done, its name shortened with "…" if it is long;
-/// with more than four, the fourth chip says how many more ("+4 more").
-/// How many sets each had is on the Exercise tab.
-class _ExerciseChips extends StatelessWidget {
-  const _ExerciseChips({required this.names});
+/// One exercise's part of a day: its name, the sets planned for the day
+/// (0 if it is not planned), and the sets logged.
+typedef ExerciseProgress = ({String name, int planned, int done});
 
-  /// The names of the exercises done, in order.
-  final List<String> names;
+/// The day's exercises that are planned for [day] or have sets on it,
+/// planned ones first, each in the order they were created.
+List<ExerciseProgress> dayProgress(ExerciseLog log, DateTime day) {
+  final date = formatDate(day);
+  final planned = <ExerciseProgress>[];
+  final unplanned = <ExerciseProgress>[];
+  for (final exercise in log.activeExercises) {
+    final goal = log.goalOn(exercise.id, date);
+    final isPlanned =
+        goal != null &&
+        goal.measuredIn == exercise.measuredIn &&
+        goal.isPlannedOn(day);
+    final done = log.setsOn(date, exercise.id).length;
+    if (isPlanned) {
+      planned.add((name: exercise.name, planned: goal.sets, done: done));
+    } else if (done > 0) {
+      unplanned.add((name: exercise.name, planned: 0, done: done));
+    }
+  }
+  return [...planned, ...unplanned];
+}
+
+/// The day's sets as one bar: a segment per set, grouped by exercise,
+/// with a wider gap between exercises. A planned set is an empty segment
+/// until a set is logged; sets beyond the plan (or without one) are
+/// filled segments. So the bar shows at a glance how much of the plan is
+/// done, and which exercise is still open, without any names to cut off.
+class DayProgressBar extends StatelessWidget {
+  /// Creates the bar.
+  const DayProgressBar({super.key, required this.items});
+
+  /// The exercises, in order.
+  final List<ExerciseProgress> items;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    // Four places: all names if they fit, else three and "+N more".
-    final cells = names.length <= 4
-        ? names
-        : [...names.take(3), '+${names.length - 3} more'];
+    final colors = Theme.of(context).colorScheme;
+    final label = [
+      for (final item in items)
+        item.planned > 0
+            ? '${item.name}: ${item.done} of ${item.planned} sets'
+            : '${item.name}: ${item.done} '
+                  '${item.done == 1 ? 'set' : 'sets'}',
+    ].join(', ');
     return Semantics(
-      label: 'Exercises done: ${names.join(', ')}',
+      label: label,
       child: ExcludeSemantics(
-        child: Column(
-          children: [
-            for (var row = 0; row * 2 < cells.length; row++) ...[
-              if (row > 0) const SizedBox(height: 4),
-              Row(
-                children: [
-                  for (var column = 0; column < 2; column++) ...[
-                    if (column > 0) const SizedBox(width: 4),
-                    Expanded(
-                      child: row * 2 + column < cells.length
-                          ? _chip(theme, cells[row * 2 + column])
-                          // An empty place, so a lone chip is as wide as
-                          // the others.
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ],
-              ),
+        child: SizedBox(
+          height: 12,
+          child: Row(
+            // Stretched, so each segment fills the bar's height.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final (index, item) in items.indexed) ...[
+                if (index > 0) const SizedBox(width: 8),
+                Expanded(
+                  flex: math.max(item.planned, item.done),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (
+                        var set = 0;
+                        set < math.max(item.planned, item.done);
+                        set++
+                      ) ...[
+                        if (set > 0) const SizedBox(width: 2),
+                        Expanded(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: set < item.done
+                                  ? colors.primary
+                                  : colors.primary.withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
-      ),
-    );
-  }
-
-  /// One chip holding [text], on one line.
-  Widget _chip(ThemeData theme, String text) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        // The accent tint of logged things, as elsewhere.
-        color: theme.chipTheme.backgroundColor,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Text(
-        text,
-        style: theme.textTheme.labelMedium,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
       ),
     );
   }
