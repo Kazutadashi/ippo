@@ -322,7 +322,7 @@ void main() {
     await showOthers(tester);
     await tester.tap(find.text('Push-up'));
     await tester.pumpAndSettle();
-    expect(find.text('Per set'), findsOneWidget);
+    expect(find.text('Reps per set'), findsOneWidget);
     expect(find.text('Delete exercise'), findsOneWidget);
   });
 
@@ -373,7 +373,7 @@ void main() {
       );
 
       // Everything is there from the start.
-      for (final label in ['Name', 'Description', 'Unit', 'Sets', 'Per set']) {
+      for (final label in ['Name', 'Description', 'Unit', 'Sets', 'Reps per set']) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Mon'), findsOneWidget);

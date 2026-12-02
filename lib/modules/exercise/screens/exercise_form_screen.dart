@@ -185,7 +185,6 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
   Widget build(BuildContext context) {
     final exercise = widget.exercise;
     final textTheme = Theme.of(context).textTheme;
-    final unitWord = _unit == MeasuredIn.reps ? 'reps' : 's';
     final hasName = _nameField.text.trim().isNotEmpty;
     return DiscardGuard(
       snapshot: _snapshot,
@@ -244,18 +243,32 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
             const SizedBox(height: 24),
             Text('Goal', style: textTheme.titleMedium),
             const SizedBox(height: Spacing.medium),
-            _Stepper(
-              field: _setsField,
-              label: 'Sets',
-              onNudge: (by) => _nudge(_setsField, by),
-            ),
-            const SizedBox(height: Spacing.medium),
-            _Stepper(
-              field: _perSetField,
-              label: 'Per set',
-              suffix: unitWord,
-              onNudge: (by) =>
-                  _nudge(_perSetField, _unit == MeasuredIn.reps ? by : by * 5),
+            // Sets and the reps (or seconds) of each, side by side, as
+            // the goal reads: 3 sets of 10.
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: _Stepper(
+                    field: _setsField,
+                    label: 'Sets',
+                    onNudge: (by) => _nudge(_setsField, by),
+                  ),
+                ),
+                const SizedBox(width: Spacing.medium),
+                Expanded(
+                  child: _Stepper(
+                    field: _perSetField,
+                    label: _unit == MeasuredIn.reps
+                        ? 'Reps per set'
+                        : 'Seconds per set',
+                    onNudge: (by) => _nudge(
+                      _perSetField,
+                      _unit == MeasuredIn.reps ? by : by * 5,
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: Spacing.screen),
             const FieldLabel('Days'),
@@ -335,61 +348,70 @@ const List<String> fullWeekdayNames = [
   'Sunday',
 ];
 
-/// A number field with − and + beside it. The number can be typed.
+/// A number with − and + on either side, all in one outlined box, its
+/// label above: a compact stepper. The number can also be typed.
 class _Stepper extends StatelessWidget {
   const _Stepper({
     required this.field,
     required this.label,
     required this.onNudge,
-    this.suffix,
   });
 
   final TextEditingController field;
   final String label;
   final ValueChanged<int> onNudge;
-  final String? suffix;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final colors = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        IconButton.outlined(
-          style: _squareButton,
-          tooltip: '$label: fewer',
-          onPressed: () => onNudge(-1),
-          icon: const Icon(Icons.remove),
-        ),
-        const SizedBox(width: Spacing.small),
-        Expanded(
-          child: Semantics(
-            label: label,
-            child: TextField(
-              controller: field,
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              textAlign: TextAlign.center,
-              decoration: InputDecoration(labelText: label, suffixText: suffix),
-            ),
+        FieldLabel(label),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            color: colors.surfaceContainer,
+            borderRadius: BorderRadius.circular(controlRadius),
+            border: Border.all(color: colors.outline.withValues(alpha: 0.6)),
           ),
-        ),
-        const SizedBox(width: Spacing.small),
-        IconButton.outlined(
-          style: _squareButton,
-          tooltip: '$label: more',
-          onPressed: () => onNudge(1),
-          icon: const Icon(Icons.add),
+          child: Row(
+            children: [
+              IconButton(
+                tooltip: '$label: fewer',
+                onPressed: () => onNudge(-1),
+                icon: const Icon(Icons.remove),
+              ),
+              Expanded(
+                child: Semantics(
+                  label: label,
+                  child: TextField(
+                    controller: field,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.titleMedium,
+                    // The box around all three is the field's outline.
+                    decoration: const InputDecoration(
+                      filled: false,
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: '$label: more',
+                onPressed: () => onNudge(1),
+                icon: const Icon(Icons.add),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
-
-/// The − and + of a stepper: square, like the field between them.
-final ButtonStyle _squareButton = IconButton.styleFrom(
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(controlRadius),
-  ),
-);
 
 /// The links found in the description, one row each: an icon, the link
 /// in short, and a press opens it in the browser.

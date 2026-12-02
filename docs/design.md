@@ -333,7 +333,9 @@ on the border), a small `FieldLabel` over each set of choices, and a
 semibold title over a group (such as **Goal**). Save in the top bar is
 the form's one filled button. A chosen option has the faint accent
 wash; days of the week, where several can be picked, are filled solid
-so each one reads at a glance. Steppers have square − and + buttons.
+so each one reads at a glance. A stepper is one outlined box with − and + inside, the
+number between them, its label above; two that belong together (Sets
+and Reps per set) sit side by side.
 
 A screen of its own, like Material's full-screen dialog: the top bar
 has ✕ on the left (close without saving), the thing's name ("Nap",
