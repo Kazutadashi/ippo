@@ -156,7 +156,7 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
             _caloriesCard(context),
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.restaurant, title: 'Nutrients'),
+                const CardHeader(title: 'Nutrients'),
                 const SizedBox(height: Spacing.small),
                 for (final nutrient in goalNutrients)
                   Padding(
@@ -185,7 +185,6 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
     return SectionCard(
       children: [
         CardHeader(
-          icon: Icons.local_fire_department,
           title: 'Calories',
           action: TextButton(
             onPressed: () => Navigator.of(context).push(

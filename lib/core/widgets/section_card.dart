@@ -60,8 +60,12 @@ class SectionCard extends StatelessWidget {
   }
 }
 
-/// A card's heading: an icon and a title on the left, and an optional
-/// action (such as an "Add" or "Edit" button) on the right.
+/// A card's heading: a title on the left, and an optional action (such
+/// as an "Add" or "Edit" text button) on the right.
+///
+/// Cards inside a module's own tab have no icon: the words say what the
+/// card is. An icon is only for a card that stands for a whole module
+/// outside its tab (a Home tile, a Day goal, a chart's module).
 class CardHeader extends StatelessWidget {
   /// Creates the heading.
   const CardHeader({
@@ -70,9 +74,9 @@ class CardHeader extends StatelessWidget {
     this.iconWidget,
     required this.title,
     this.action,
-  }) : assert(icon != null || iconWidget != null);
+  });
 
-  /// The icon before the title.
+  /// The icon before the title, if any.
   final IconData? icon;
 
   /// A drawn icon instead of [icon], such as a module's own.
@@ -93,14 +97,16 @@ class CardHeader extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 36),
       child: Row(
         children: [
-          IconTheme(
-            data: IconThemeData(
-              size: 20,
-              color: Theme.of(context).colorScheme.primary,
+          if (icon != null || iconWidget != null) ...[
+            IconTheme(
+              data: IconThemeData(
+                size: 20,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              child: iconWidget ?? Icon(icon),
             ),
-            child: iconWidget ?? Icon(icon),
-          ),
-          const SizedBox(width: Spacing.medium),
+            const SizedBox(width: Spacing.medium),
+          ],
           Expanded(
             child: Text(
               title,
@@ -132,11 +138,7 @@ class HeaderAddButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: const Icon(Icons.add),
-      label: const Text('Add'),
-    );
+    return TextButton(onPressed: onPressed, child: const Text('Add'));
   }
 }
 
@@ -150,11 +152,7 @@ class HeaderEditButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return TextButton.icon(
-      onPressed: onPressed,
-      icon: const Icon(Icons.edit_outlined),
-      label: const Text('Edit'),
-    );
+    return TextButton(onPressed: onPressed, child: const Text('Edit'));
   }
 }
 

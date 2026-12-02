@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/dates.dart';
-import '../../../core/widgets/dumbbell_icon.dart';
 import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
 import '../../../core/widgets/tab_app_bar.dart';
@@ -44,9 +43,11 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
   @override
   AppState get dayState => widget.appState;
 
-  /// Whether the exercises not planned for the day are all shown. They
-  /// start hidden, so the page is the day's plan.
-  bool _showsOthers = false;
+  /// Whether the exercises not planned for the day are all shown, once
+  /// Show or Hide was pressed; null before that. Until then they are
+  /// shown only on a day with nothing planned, so the page is the day's
+  /// plan, or, without one, every exercise.
+  bool? _showsOthersChoice;
 
   void _open(Widget screen) {
     Navigator.of(context)
@@ -62,11 +63,10 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
         day: shownDay,
         onDayChanged: showDay,
         actions: [
-          TextButton.icon(
+          TextButton(
             onPressed: () =>
                 _open(ExerciseListScreen(appState: widget.appState)),
-            icon: const Icon(Icons.list),
-            label: const Text('Exercises'),
+            child: const Text('Exercises'),
           ),
         ],
       ),
@@ -85,6 +85,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
             final others = log.activeExercises
                 .where((exercise) => !isPlanned(exercise))
                 .toList();
+            final showsOthers = _showsOthersChoice ?? planned.isEmpty;
             return ListView(
               // Pull to refresh works even when the content is short.
               physics: const AlwaysScrollableScrollPhysics(),
@@ -106,14 +107,12 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                 SectionCard(
                   children: [
                     CardHeader(
-                      iconWidget: const DumbbellIcon(),
                       title: 'Planned',
-                      action: TextButton.icon(
+                      action: TextButton(
                         onPressed: () => _open(
                           ExerciseFormScreen(appState: widget.appState),
                         ),
-                        icon: const Icon(Icons.add),
-                        label: const Text('New'),
+                        child: const Text('New exercise'),
                       ),
                     ),
                     if (planned.isEmpty)
@@ -136,23 +135,20 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                   SectionCard(
                     children: [
                       CardHeader(
-                        iconWidget: const DumbbellIcon(),
                         title: 'Other exercises',
                         action: TextButton.icon(
                           onPressed: () =>
-                              setState(() => _showsOthers = !_showsOthers),
+                              setState(() => _showsOthersChoice = !showsOthers),
                           icon: Icon(
-                            _showsOthers
-                                ? Icons.expand_less
-                                : Icons.expand_more,
+                            showsOthers ? Icons.expand_less : Icons.expand_more,
                           ),
                           label: Text(
-                            _showsOthers ? 'Hide' : 'Show ${others.length}',
+                            showsOthers ? 'Hide' : 'Show ${others.length}',
                           ),
                         ),
                       ),
                       for (final exercise in others)
-                        if (_showsOthers ||
+                        if (showsOthers ||
                             log.setsOn(date, exercise.id).isNotEmpty)
                           _row(log, exercise, date, isPlanned: false),
                     ],

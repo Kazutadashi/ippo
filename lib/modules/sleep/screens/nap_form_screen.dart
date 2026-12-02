@@ -161,7 +161,7 @@ class _NapFormScreenState extends State<NapFormScreen> {
             // When: the day, then the start and the end side by side.
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.airline_seat_flat, title: 'When'),
+                const CardHeader(title: 'When'),
                 DateField(
                   label: 'Day',
                   day: _day,
@@ -193,7 +193,7 @@ class _NapFormScreenState extends State<NapFormScreen> {
             // the usual lengths as one-tap choices.
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.timelapse, title: 'Length'),
+                const CardHeader(title: 'Length'),
                 if (problem == null) ...[
                   ValueText(
                     formatDuration(period.duration),

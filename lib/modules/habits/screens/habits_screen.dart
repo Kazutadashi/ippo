@@ -76,7 +76,16 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
       appBar: tabAppBar(
         context,
         title: const Text('Habits'),
-        actions: [_OrderButton(appState: appState)],
+        // A new habit is rare, so a text action at the top right, where
+        // every tab keeps its labeled action; the order in a menu.
+        actions: [
+          TextButton(
+            onPressed: () =>
+                _open(context, HabitFormScreen(appState: appState)),
+            child: const Text('New habit'),
+          ),
+          _OrderButton(appState: appState),
+        ],
       ),
       body: RefreshIndicator(
         // Pull down to read the data folder again, for example after a
@@ -98,27 +107,6 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
                     '${log.invalidCount} items in the data could not be read '
                     'and are not shown.',
                   ),
-                // A new habit, just above the habits: in the right half,
-                // where Add food and New exercise are on their tabs.
-                Padding(
-                  padding: const EdgeInsets.only(top: Spacing.tight),
-                  child: Row(
-                    children: [
-                      const Spacer(),
-                      const SizedBox(width: Spacing.small),
-                      Expanded(
-                        child: FilledButton.tonalIcon(
-                          onPressed: () => _open(
-                            context,
-                            HabitFormScreen(appState: appState),
-                          ),
-                          icon: const Icon(Icons.add),
-                          label: const Text('New habit'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 if (habits.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: Spacing.screen),
@@ -496,7 +484,7 @@ class _OrderButton extends StatelessWidget {
     final byColor = appState.settings?.sortsHabitsByColor ?? false;
     return PopupMenuButton<String>(
       tooltip: 'Order of the habits',
-      icon: const Icon(Icons.sort),
+      icon: const Icon(Icons.more_vert),
       onSelected: appState.setHabitOrder,
       itemBuilder: (context) => [
         CheckedPopupMenuItem(

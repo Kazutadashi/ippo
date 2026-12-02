@@ -174,7 +174,7 @@ class _ChooseFoodScreenState extends State<ChooseFoodScreen> {
               ),
               SectionCard(
                 children: [
-                  const CardHeader(icon: Icons.list_alt, title: 'Your foods'),
+                  const CardHeader(title: 'Your foods'),
                   const SizedBox(height: 8),
                   TextField(
                     decoration: const InputDecoration(

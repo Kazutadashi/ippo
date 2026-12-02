@@ -145,14 +145,13 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
         title: const Text('Food'),
         actions: [
           // Every saved food, to look over and change.
-          IconButton(
-            tooltip: 'Your foods',
-            icon: const Icon(Icons.list_alt),
+          TextButton(
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (context) => FoodsScreen(appState: widget.appState),
               ),
             ),
+            child: const Text('Your foods'),
           ),
         ],
         day: shownDay,
@@ -186,13 +185,11 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                 SectionCard(
                   children: [
                     CardHeader(
-                      icon: Icons.local_fire_department,
                       title: 'Total',
                       // Every daily goal, the calorie limit included.
-                      action: TextButton.icon(
+                      action: TextButton(
                         onPressed: _openGoals,
-                        icon: const Icon(Icons.tune),
-                        label: const Text('Daily goals'),
+                        child: const Text('Daily goals'),
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -255,32 +252,25 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                   date: date,
                   isCompact: true,
                 ),
-                // Adding to the day, just above what was eaten: Quick food
-                // (a name and numbers) and Add food (from your foods),
-                // side by side, the usual one filled.
-                const SizedBox(height: Spacing.small),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _addQuickFood,
-                        icon: const Icon(Icons.bolt),
-                        label: const Text('Quick food'),
-                      ),
-                    ),
-                    const SizedBox(width: Spacing.small),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
-                        onPressed: _addEntry,
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add food'),
-                      ),
-                    ),
-                  ],
+                // The tab's one main action, just above what was eaten:
+                // the only filled button on the screen.
+                const SizedBox(height: Spacing.medium),
+                FilledButton.icon(
+                  onPressed: _addEntry,
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add food'),
                 ),
                 SectionCard(
                   children: [
-                    const CardHeader(icon: Icons.restaurant, title: 'Eaten'),
+                    // Quick food (a name and numbers, without a food from
+                    // the list) is less usual: a text action on the list.
+                    CardHeader(
+                      title: 'Eaten',
+                      action: TextButton(
+                        onPressed: _addQuickFood,
+                        child: const Text('Quick food'),
+                      ),
+                    ),
                     if (entries.isEmpty)
                       const NoteText('Nothing logged on this day.'),
                     // Tap a row to change it, or swipe it away to remove

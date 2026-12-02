@@ -110,7 +110,7 @@ class _WeightCardState extends State<WeightCard> {
     ].firstOrNull;
     return SectionCard(
       children: [
-        const CardHeader(icon: Icons.monitor_weight_outlined, title: 'Weight'),
+        const CardHeader(title: 'Weight'),
         Row(
           children: [
             Expanded(

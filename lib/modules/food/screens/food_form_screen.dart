@@ -382,7 +382,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
             ),
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.restaurant, title: 'Food'),
+                const CardHeader(title: 'Food'),
                 const SizedBox(height: 8),
                 TextField(
                   controller: _nameField,
@@ -397,7 +397,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
             ),
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.scale, title: 'Serving size'),
+                const CardHeader(title: 'Serving size'),
                 const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,10 +453,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
             ),
             SectionCard(
               children: [
-                const CardHeader(
-                  icon: Icons.local_fire_department,
-                  title: 'Nutrition',
-                ),
+                const CardHeader(title: 'Nutrition'),
                 NoteText(_basisText),
                 // Only with a serving size can values be per serving.
                 if (_servingWeight != null) ...[
@@ -488,7 +485,7 @@ class _FoodFormScreenState extends State<FoodFormScreen> {
             ),
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.list_alt, title: 'Ingredients'),
+                const CardHeader(title: 'Ingredients'),
                 TextField(
                   controller: _ingredientsField,
                   minLines: 2,

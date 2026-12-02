@@ -421,31 +421,30 @@ Rules:
 
 ## 4. Where actions go
 
+Every tab is built the same way: a title, a labeled text action at the
+top right (the module's list or a rare create: **Your foods**,
+**Exercises**, **New habit**), then the day bar, then the page.
+
 | Action | Where | Looks like | Examples |
 | --- | --- | --- | --- |
-| Create something on a module tab | In the page, just above the list it adds to; one row, right half for the usual one, left half for a second | Tonal button (usual) and outlined button (second), icon and a short label | **+ Add food** with **Quick food**, **+ New exercise**, **+ New habit** |
-| Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food** (Add food, Your foods) |
-| An action for one card | Right side of the card's header | Text button with icon: `HeaderAddButton`, `HeaderEditButton` | **+ Add** (naps), **Edit** (a logged night), **Refresh** |
+| The tab's main, everyday action | In the page, above the list it adds to, full width | The screen's one filled button, icon and short label | **+ Add food** |
+| A rare create, or a module's list | Top right of the tab's bar | Text button, no icon | **New habit**, **Exercises**, **Your foods** |
+| An action for one card or list | Right side of the card's header | Text button, no icon: `HeaderAddButton`, `HeaderEditButton` | **Add** (naps), **Quick food** (Eaten), **New exercise**, **Daily goals** |
+| Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food**, **+ New exercise** |
 | Change one row of a list | The whole row | `ListTile` with `onTap` | a food entry, a nap |
 | Pick from a list (a chooser) | The whole row; changing the thing itself is on the next screen | `ListTile` with `onTap` | a food in "Add food" |
 | Save a form screen | Right of the top bar | `AppBarSaveButton` | **Save** (New food, Nap) |
-| Save on a module's own screen (not a form) | Bottom of its card, full width | Filled button | **Save** (Sleep's day card) |
-| Delete | Under the Save button | Red text button: `DeleteButton` | **Delete this nap** |
+| Delete | Under the form | Red text button: `DeleteButton` | **Delete this nap** |
 
-- At most **one filled button** is in view on a card or form, so the
-  main action is obvious. An action repeated on every card is
-  **tonal** (`FilledButton.tonal`), and the second of two
-  create buttons is the quieter (outlined) one, so accent color stays
-  scarce.
-- A Save on a module's own screen says **Saved** (disabled, with a ✓)
-  when nothing is waiting to be saved, which also confirms that saving
-  worked.
-- Every floating button has its own `heroTag`: Flutter cannot animate
-  two floating buttons with the same tag (opening another screen would
-  fail).
+- Button levels: **filled** (the accent) for the one main action in
+  view; **gray** (`FilledButton.tonal`, now neutral) or **outlined**
+  for a second; **text** for header and bar actions. Never two filled
+  buttons in view.
+- Cards inside a module's tab have **no header icon**; the title says
+  what the card is.
 - A card header has **at most one** action.
-- On a screen with a floating button, leave room at the bottom so it
-  never covers the last row (96 pixels).
+- Every floating button has its own `heroTag`, and a screen with one
+  leaves 96 pixels at the bottom so it never covers the last row.
 
 
 ## 5. Lists

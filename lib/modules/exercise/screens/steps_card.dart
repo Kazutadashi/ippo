@@ -90,7 +90,7 @@ class _StepsCardState extends State<StepsCard> {
   Widget build(BuildContext context) {
     return SectionCard(
       children: [
-        const CardHeader(icon: Icons.directions_walk, title: 'Steps'),
+        const CardHeader(title: 'Steps'),
         Row(
           children: [
             Expanded(

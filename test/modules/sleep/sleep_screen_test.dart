@@ -177,13 +177,14 @@ void main() {
     expect(find.text('30 min'), findsNWidgets(2));
   });
 
-  testWidgets('naps: an Add nap button, and no Naps card without naps', (
+  testWidgets('naps: a Naps card with Add, saying when there are none', (
     tester,
   ) async {
     await openSleepScreen(tester);
 
-    expect(find.text('Add nap'), findsOneWidget);
-    expect(find.text('Naps'), findsNothing);
+    expect(find.text('Naps'), findsOneWidget);
+    expect(find.widgetWithText(TextButton, 'Add'), findsOneWidget);
+    expect(find.text('No naps on this day.'), findsOneWidget);
   });
 
   test('the bar\'s scale names hours plainly', () {

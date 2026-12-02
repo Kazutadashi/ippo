@@ -12,7 +12,6 @@ import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../../../core/widgets/follows_today.dart';
-import '../../../core/widgets/moon_icon.dart';
 import '../../../core/widgets/section_card.dart';
 import '../sleep_actions.dart';
 import '../nap.dart';
@@ -99,10 +98,7 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                 ),
                 SectionCard(
                   children: [
-                    CardHeader(
-                      icon: Icons.wb_sunny_outlined,
-                      title: showsToday ? 'Today' : 'This day',
-                    ),
+                    CardHeader(title: showsToday ? 'Today' : 'This day'),
                     const SizedBox(height: 8),
                     _DayEntry(
                       // A new key whenever the day or its saved times
@@ -124,39 +120,28 @@ class _SleepScreenState extends State<SleepScreen> with FollowsToday {
                     ),
                   ],
                 ),
-                // A new nap: in the right half, where the other tabs have
-                // their add buttons.
-                const SizedBox(height: Spacing.small),
-                Row(
+                // The day's naps, with Add in the header like every list.
+                SectionCard(
                   children: [
-                    const Spacer(),
-                    const SizedBox(width: Spacing.small),
-                    Expanded(
-                      child: FilledButton.tonalIcon(
+                    CardHeader(
+                      title: 'Naps',
+                      action: HeaderAddButton(
                         onPressed: () => _open(
                           NapFormScreen.addNap(
                             appState: widget.appState,
                             day: shownDay,
                           ),
                         ),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Add nap'),
                       ),
                     ),
-                  ],
-                ),
-                // The day's naps, only when there are any.
-                if (log.napsOn(date).isNotEmpty)
-                  SectionCard(
-                    children: [
-                      const CardHeader(
-                        icon: Icons.airline_seat_flat,
-                        title: 'Naps',
-                      ),
+                    if (log.napsOn(date).isEmpty)
+                      const NoteText('No naps on this day.')
+                    else ...[
                       const SizedBox(height: 4),
                       ..._buildNaps(log.napsOn(date)),
                     ],
-                  ),
+                  ],
+                ),
               ],
             );
           },
@@ -503,10 +488,7 @@ class _LastNightCard extends StatelessWidget {
     final average = this.average;
     return SectionCard(
       children: [
-        CardHeader(
-          iconWidget: const MoonIcon(),
-          title: isToday ? 'Last night' : 'The night before',
-        ),
+        CardHeader(title: isToday ? 'Last night' : 'The night before'),
         if (slept == null)
           const NoteText('Not logged yet.')
         else ...[

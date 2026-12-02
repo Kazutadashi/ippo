@@ -41,17 +41,14 @@ class SettingsScreen extends StatelessWidget {
               _ErrorBanner(message: appState.errorMessage!),
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.folder, title: 'Data folder'),
+                const CardHeader(title: 'Data folder'),
                 const SizedBox(height: 4),
                 _DataFolderSection(appState: appState),
               ],
             ),
             SectionCard(
               children: [
-                const CardHeader(
-                  icon: Icons.backup_outlined,
-                  title: 'Back up and restore',
-                ),
+                const CardHeader(title: 'Back up and restore'),
                 const SizedBox(height: 4),
                 BackupSection(appState: appState),
               ],
@@ -60,17 +57,14 @@ class SettingsScreen extends StatelessWidget {
             if (appState.dataFolder != null) ..._moduleCards(),
             SectionCard(
               children: [
-                const CardHeader(icon: Icons.palette, title: 'Appearance'),
+                const CardHeader(title: 'Appearance'),
                 const SizedBox(height: 4),
                 AppearanceSection(appState: appState),
               ],
             ),
             SectionCard(
               children: [
-                const CardHeader(
-                  icon: Icons.play_circle_outline,
-                  title: 'Example data',
-                ),
+                const CardHeader(title: 'Example data'),
                 const SizedBox(height: 4),
                 _DemoSection(appState: appState),
               ],
@@ -78,7 +72,6 @@ class SettingsScreen extends StatelessWidget {
             SectionCard(
               children: [
                 CardHeader(
-                  icon: Icons.smartphone,
                   title: 'This device',
                   action: appState.settings == null
                       ? null
@@ -93,7 +86,6 @@ class SettingsScreen extends StatelessWidget {
             SectionCard(
               children: [
                 CardHeader(
-                  icon: Icons.devices,
                   title: 'Devices',
                   action: appState.dataFolder == null
                       ? null
@@ -130,10 +122,7 @@ class SettingsScreen extends StatelessWidget {
             // Last, on its own: the one button that deletes everything.
             SectionCard(
               children: [
-                const CardHeader(
-                  icon: Icons.warning_amber,
-                  title: 'Clear all data',
-                ),
+                const CardHeader(title: 'Clear all data'),
                 const SizedBox(height: 4),
                 ClearDataSection(appState: appState),
               ],
