@@ -125,8 +125,11 @@ an earlier day), under it the date with a small arrow (pressed, it
 opens the calendar to look back; "Back to today" follows it while
 looking back), and at the right the Charts and Settings icons, white.
 A small warning icon joins them only when another device has not
-synced for more than a day; pressed, it opens Settings, and its
-tooltip says which device. There is no day bar on Home: pressing a day
+synced for more than three days. Pressed, it says which device, since
+when, and what to do: open Ippo there with the sync app running, or,
+if it is no longer used, **No longer in use**, which stops the warning
+for that device (a setting of this device only; Settings › Devices
+offers **Still in use** to undo it). Its data is never touched. There is no day bar on Home: pressing a day
 in the week table shows that day. Along the landscape's foot, where it fades into the page, a small
 **goals card** (`DayGoalsBar`): one ring per goal that counts that day
 (the calorie limit, every habit due, the exercise, steps, sleep; see

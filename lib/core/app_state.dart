@@ -454,6 +454,19 @@ class AppState extends ChangeNotifier {
   Future<void> setHabitOrder(String order) =>
       _changeDisplaySetting((settings) => settings.copyWith(habitOrder: order));
 
+  /// Marks the device [deviceId] as no longer in use ([isUnused]), so
+  /// Home stops warning when it falls behind, or in use again.
+  Future<void> setDeviceUnused(String deviceId, {required bool isUnused}) =>
+      _changeDisplaySetting((settings) {
+        final ids = {...settings.unusedDeviceIds};
+        if (isUnused) {
+          ids.add(deviceId);
+        } else {
+          ids.remove(deviceId);
+        }
+        return settings.copyWith(unusedDeviceIds: ids);
+      });
+
   /// Shows measurements in `metric` or `imperial` units.
   Future<void> setUnits(String units) =>
       _changeDisplaySetting((settings) => settings.copyWith(units: units));

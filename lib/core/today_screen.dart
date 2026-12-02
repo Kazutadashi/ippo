@@ -129,7 +129,7 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
       for (final module in allModules) ...module.dayGoals(appState, day),
     ];
     final isFull = isFullDay(goals);
-    final staleDevice = _staleDeviceNote(appState, now);
+    final staleDevice = _staleDevice(appState, now);
     final topInset = MediaQuery.paddingOf(context).top;
     // On a short screen (a phone on its side) a lower landscape, so the
     // tiles come into view.
@@ -198,13 +198,19 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                           ),
                           // Only when another device has not been heard
                           // from in a while, so missing entries are not a
-                          // surprise: a small warning that opens Settings.
+                          // surprise: a small warning that says what to do.
                           if (staleDevice != null)
                             IconButton(
-                              tooltip: staleDevice,
+                              tooltip:
+                                  '${staleDevice.device.deviceName} is '
+                                  '${staleDevice.days} days behind',
                               color: Colors.white,
                               icon: const Icon(Icons.sync_problem),
-                              onPressed: widget.onOpenSettings,
+                              onPressed: () => _explainStaleDevice(
+                                context,
+                                appState,
+                                staleDevice,
+                              ),
                             ),
                           IconButton(
                             tooltip: 'Charts',
@@ -290,21 +296,26 @@ const List<Shadow> _onLandscape = [
   Shadow(color: Colors.black38, blurRadius: 6),
 ];
 
-/// How long another device can be quiet before Home mentions it.
-const Duration _staleAfter = Duration(days: 1);
+/// How long another device can be quiet before Home mentions it: a few
+/// days, so a device used now and then does not warn all the time.
+const Duration _staleAfter = Duration(days: 3);
 
-/// A note such as "my-desktop last synced 3 days ago", for the other
-/// device heard from longest ago, if that is more than [_staleAfter].
-/// Null when every other device is recent, or there are none.
-String? _staleDeviceNote(AppState appState, DateTime now) {
+/// Another device that has not been heard from in a while: the one
+/// heard from longest ago, if that is more than [_staleAfter], and the
+/// user has not said it is no longer in use. Null when there is none.
+({DeviceLastSeen device, int days})? _staleDevice(
+  AppState appState,
+  DateTime now,
+) {
   final eventLog = appState.eventLog;
-  final ownId = appState.settings?.deviceId;
-  if (eventLog == null || ownId == null) {
+  final settings = appState.settings;
+  if (eventLog == null || settings == null) {
     return null;
   }
   DeviceLastSeen? oldest;
   for (final device in eventLog.lastSeenByDevice.values) {
-    if (device.deviceId == ownId) {
+    if (device.deviceId == settings.deviceId ||
+        settings.unusedDeviceIds.contains(device.deviceId)) {
       continue;
     }
     if (oldest == null ||
@@ -319,9 +330,44 @@ String? _staleDeviceNote(AppState appState, DateTime now) {
   if (quiet < _staleAfter) {
     return null;
   }
-  final days = quiet.inDays;
-  return '${oldest.deviceName} last synced '
-      '${days == 1 ? 'a day' : '$days days'} ago';
+  return (device: oldest, days: quiet.inDays);
+}
+
+/// Says what the warning means and what to do: open Ippo on that device
+/// so it catches up, or, if it is no longer used, stop the warning.
+Future<void> _explainStaleDevice(
+  BuildContext context,
+  AppState appState,
+  ({DeviceLastSeen device, int days}) stale,
+) async {
+  final name = stale.device.deviceName;
+  final isUnused = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      icon: const Icon(Icons.sync_problem),
+      title: Text('$name is ${stale.days} days behind'),
+      content: Text(
+        'Nothing new from $name has reached this device since '
+        '${formatDateAndTime(stale.device.latestRecordedAtUtc)}. If you '
+        'still use it, open Ippo there with your sync app running, and '
+        'its entries will arrive here. If you no longer use it, this '
+        'warning can stop; its data stays.',
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(true),
+          child: const Text('No longer in use'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(false),
+          child: const Text('OK'),
+        ),
+      ],
+    ),
+  );
+  if (isUnused == true) {
+    await appState.setDeviceUnused(stale.device.deviceId, isUnused: true);
+  }
 }
 
 /// The tile of [module] for [day]; tapping it calls [onTap].

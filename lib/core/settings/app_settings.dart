@@ -24,6 +24,7 @@ class AppSettings {
     this.usesTrueBlack = false,
     this.units,
     this.habitOrder,
+    this.unusedDeviceIds = const {},
   });
 
   /// Creates settings for a fresh install: a new random device id and
@@ -65,6 +66,11 @@ class AppSettings {
       usesTrueBlack: json['true_black'] == true,
       units: _textOrNull(json['units']),
       habitOrder: _textOrNull(json['habit_order']),
+      unusedDeviceIds: {
+        if (json['unused_device_ids'] case final List<Object?> ids)
+          for (final id in ids)
+            if (id is String) id,
+      },
     );
   }
 
@@ -108,6 +114,11 @@ class AppSettings {
   /// (as added).
   final String? habitOrder;
 
+  /// Other devices the user said are no longer in use, by id: Home does
+  /// not warn when they fall behind. Only a display setting of this
+  /// device; the devices' data stays as it is.
+  final Set<String> unusedDeviceIds;
+
   /// Whether habits are listed by color.
   // The saved value stays 'colour', as written in existing settings files.
   bool get sortsHabitsByColor => habitOrder == 'colour';
@@ -125,6 +136,7 @@ class AppSettings {
     bool? usesTrueBlack,
     String? units,
     String? habitOrder,
+    Set<String>? unusedDeviceIds,
   }) {
     return AppSettings(
       deviceId: deviceId,
@@ -136,6 +148,7 @@ class AppSettings {
       usesTrueBlack: usesTrueBlack ?? this.usesTrueBlack,
       units: units ?? this.units,
       habitOrder: habitOrder ?? this.habitOrder,
+      unusedDeviceIds: unusedDeviceIds ?? this.unusedDeviceIds,
     );
   }
 
@@ -150,6 +163,7 @@ class AppSettings {
     'true_black': usesTrueBlack,
     'units': units,
     'habit_order': habitOrder,
+    'unused_device_ids': unusedDeviceIds.toList()..sort(),
   };
 }
 

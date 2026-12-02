@@ -68,6 +68,24 @@ class _DevicesSectionState extends State<DevicesSection> {
                   'Last event '
                   '${formatDateAndTime(device.latestRecordedAtUtc)}',
                 ),
+                // A device marked as no longer in use (from Home's
+                // warning) says so, with a way to undo it.
+                if (appState.settings?.unusedDeviceIds.contains(
+                      device.deviceId,
+                    ) ??
+                    false)
+                  Row(
+                    children: [
+                      const Expanded(child: NoteText('No longer in use.')),
+                      TextButton(
+                        onPressed: () => appState.setDeviceUnused(
+                          device.deviceId,
+                          isUnused: false,
+                        ),
+                        child: const Text('Still in use'),
+                      ),
+                    ],
+                  ),
               ],
             ),
           ),

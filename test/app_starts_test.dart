@@ -210,6 +210,52 @@ void main() {
     expect(find.text('Back to today'), findsOneWidget);
   });
 
+  /// Writes an event file for another device, last heard from [ago].
+  void writeOtherDevice(Duration ago) {
+    final at = DateTime.now().toUtc().subtract(ago);
+    final stamp = '${at.toIso8601String().substring(0, 23)}+00:00';
+    Directory('${dataFolder.path}/events').createSync(recursive: true);
+    File(
+      '${dataFolder.path}/events/0190aaaa-0000-7000-8000-000000000001.jsonl',
+    ).writeAsStringSync(
+      '{"format_version":1,"id":"0190aaaa-0000-7000-8000-000000000002",'
+      '"recorded_at":"$stamp","device_id":"0190aaaa-0000-7000-8000-000000000001",'
+      '"device_name":"old-phone","module":"habits","type":"habit_created",'
+      '"data":{"name":"Read","value_type":"yes_no"}}\n',
+    );
+  }
+
+  testWidgets('a device days behind is explained, and can be let go', (
+    tester,
+  ) async {
+    writeOtherDevice(const Duration(days: 7));
+    final appState = await startApp(tester);
+
+    await tester.tap(find.byIcon(Icons.sync_problem));
+    await tester.pumpAndSettle();
+    expect(find.text('old-phone is 7 days behind'), findsOneWidget);
+
+    await tester.tap(find.text('No longer in use'));
+    // Saving the setting needs real time, and its steps continue on the
+    // test's clock: alternate both.
+    for (var step = 0; step < 10; step++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump();
+    }
+    // Let the dialog (which shows the same icon) close.
+    await tester.pumpAndSettle();
+    expect(find.byIcon(Icons.sync_problem), findsNothing);
+    expect(appState.settings!.unusedDeviceIds, hasLength(1));
+  });
+
+  testWidgets('a device quiet for a day or two is not a worry', (tester) async {
+    writeOtherDevice(const Duration(days: 2));
+    await startApp(tester);
+    expect(find.byIcon(Icons.sync_problem), findsNothing);
+  });
+
   test('the greeting follows the time of day', () {
     expect(greetingFor(DateTime(2026, 1, 1, 7)), 'Good morning');
     expect(greetingFor(DateTime(2026, 1, 1, 13)), 'Good afternoon');
