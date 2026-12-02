@@ -167,9 +167,7 @@ void main() {
       await setUpExercises(tester, ['Push-up']);
       expect(find.textContaining('Nothing planned for '), findsOneWidget);
       expect(find.text('Push-up'), findsOneWidget);
-      await tester.tap(find.text('Hide'));
-      await tester.pumpAndSettle();
-      expect(find.text('Push-up'), findsNothing);
+      expect(find.text('Hide'), findsNothing);
     });
 
     testWidgets('an unplanned exercise with sets that day stays in view', (

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/theme.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/undo_message.dart';
 import '../exercise.dart';
@@ -159,18 +160,21 @@ class _CommitFieldState extends State<CommitField> {
             color: colors.onSurfaceVariant.withValues(alpha: 0.45),
             fontWeight: FontWeight.w400,
           ),
-          filled: filled,
-          fillColor: colors.secondaryContainer,
+          // Every set is a field (an outline means "can be typed in"):
+          // a saved one has a firm outline and bold digits, an empty one
+          // a faint outline and at most a faint goal.
+          filled: true,
+          fillColor: colors.surfaceContainer,
           contentPadding: const EdgeInsets.symmetric(vertical: 12),
-          // A saved set is a tinted box without an outline; an empty
-          // one is outlined, waiting to be typed in.
-          enabledBorder: filled
-              ? OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(8),
-                  borderSide: BorderSide.none,
-                )
-              : OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(controlRadius),
+            borderSide: BorderSide(
+              color: filled ? colors.outline : colors.outlineVariant,
+            ),
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(controlRadius),
+          ),
         ),
       ),
     );
@@ -416,6 +420,7 @@ class _SetFieldsState extends State<SetFields> {
               // take the focus away from the field.
               ? TextFieldTapRegion(
                   child: IconButton.outlined(
+                    style: _squareButton,
                     tooltip: 'Delete set ${_focused! + 1}',
                     color: Theme.of(context).colorScheme.error,
                     onPressed: _deleteFocused,
@@ -423,6 +428,7 @@ class _SetFieldsState extends State<SetFields> {
                   ),
                 )
               : IconButton.outlined(
+                  style: _squareButton,
                   tooltip: 'Another set of ${widget.exercise.name}',
                   onPressed: () => setState(() {
                     _extra++;
@@ -435,3 +441,11 @@ class _SetFieldsState extends State<SetFields> {
     );
   }
 }
+
+/// The + and bin beside the sets: square like the set fields beside
+/// them, not round.
+final ButtonStyle _squareButton = IconButton.styleFrom(
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(controlRadius),
+  ),
+);
