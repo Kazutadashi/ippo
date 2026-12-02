@@ -97,13 +97,10 @@ Nothing sits outside a card except short notes or problems at the top.
 
 Home is **information**, like a weather app: a quick glance at what
 matters about the day so far. The bar at the bottom leads to the
-modules; on Home, the Settings gear and the day bar can be tapped (the
-day bar looks back at earlier days: "Looking back" replaces the
-greeting, and times since become clock times), the **Charts** button in
-the week grid's header opens the charts (a small tonal button on the
-header's line: a real button, as the charts are too important to miss,
-sized so it does not stand apart from the header), a tile opens its tab, and a day in the
-week grid shows that day.
+modules; on Home, the date, the Charts and Settings icons, the goals
+card, a day in the week grid, and a tile (which opens its tab) can be
+pressed. Looking back at an earlier day, "Looking back" replaces the
+greeting, and times since become clock times.
 
 At the top, a landscape (`SkyHeader`) under a sky that follows the time
 of day (dawn with a low sun and mist, a blue day with a few birds, dusk
@@ -118,8 +115,9 @@ valley floor; and a few tall spruces close by. (The launcher icon
 is its own drawing in the same night colors: steps climbing toward
 the rising moon.) So Home looks a
 little different every day, and the same all day long. The
-greeting and the gear sit on its sky, which is kept clear above the
-mountains. It is decoration: screen readers skip it.
+greeting, the date and the icons sit on its sky, which is kept clear
+above the mountains. The drawing itself is decoration: screen readers
+skip it.
 
 The landscape carries **everything about the day**, so the page under
 it is only data: the greeting ("Good afternoon", or "Looking back" on
