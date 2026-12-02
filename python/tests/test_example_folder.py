@@ -447,3 +447,20 @@ class SharedFoodsTest(unittest.TestCase):
             {event["id"] for event in events},
             set(data.foods().query("not deleted")["food_id"]),
         )
+
+    def test_the_shared_folder_is_a_described_data_package(self):
+        from ippo.shared_foods import write_shared_foods
+
+        data = ippo.load(EXAMPLE, now=NOW)
+        with tempfile.TemporaryDirectory() as out:
+            count = write_shared_foods(data.events, out, now=NOW)
+            names = {path.name for path in Path(out).iterdir()}
+            self.assertEqual(names, {"foods.jsonl", "foods.csv", "datapackage.json"})
+            package = json.loads((Path(out) / "datapackage.json").read_text())
+            self.assertEqual(package["licenses"][0]["name"], "CC0-1.0")
+            fields = package["resources"][0]["schema"]["fields"]
+            undescribed = [f["name"] for f in fields if "Not described" in f["description"]]
+            self.assertEqual(undescribed, [])
+            table = pd.read_csv(Path(out) / "foods.csv")
+            self.assertEqual(len(table), count)
+            self.assertNotIn("recorded_utc", table.columns)

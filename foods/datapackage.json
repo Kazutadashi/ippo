@@ -1,0 +1,398 @@
+{
+  "$schema": "https://datapackage.org/profiles/2.0/datapackage.json",
+  "name": "ippo-shared-foods",
+  "title": "Foods with label values, collected by hand",
+  "description": "Foods with their nutrition label values per 100 g or 100 ml, as one person logged them in the Ippo app while tracking what they ate: read from packaging, restaurant information or estimates (an estimate says so in its name). Collected for personal use, not checked against a reference: values may be wrong. Each field gives its type and meaning; 'unit' is a UCUM code (https://ucum.org) and 'codes' gives the nutrient's INFOODS tagname and USDA FoodData Central numbers. An empty cell means the label did not give it, never zero.",
+  "created": "2026-12-02T06:21:06Z",
+  "licenses": [
+    {
+      "name": "CC0-1.0",
+      "path": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "title": "CC0 1.0 Universal: no rights reserved"
+    }
+  ],
+  "resources": [
+    {
+      "name": "foods",
+      "path": "foods.csv",
+      "format": "csv",
+      "mediatype": "text/csv",
+      "encoding": "utf-8",
+      "schema": {
+        "fields": [
+          {
+            "name": "food_id",
+            "type": "string",
+            "description": "The food's id (UUIDv7); food_entries refer to it."
+          },
+          {
+            "name": "name",
+            "type": "string",
+            "description": "The food's latest name."
+          },
+          {
+            "name": "measured_in",
+            "type": "string",
+            "description": "g (grams) or ml (milliliters; UCUM mL); nutrient columns are per 100 of these."
+          },
+          {
+            "name": "serving_unit",
+            "type": "string",
+            "description": "The label's name for one piece, such as slices."
+          },
+          {
+            "name": "serving_count",
+            "type": "number",
+            "description": "How many pieces make one serving."
+          },
+          {
+            "name": "serving_amount",
+            "type": "number",
+            "description": "How much one serving is, in measured_in units."
+          },
+          {
+            "name": "energy_kcal_per_100",
+            "type": "number",
+            "description": "Energy (INFOODS ENERC expressed in kcal.) per 100 g or 100 ml (see measured_in).",
+            "unit": "kcal",
+            "codes": {
+              "infoods": "ENERC",
+              "usda_fdc_id": 1008,
+              "usda_fdc_number": "208"
+            }
+          },
+          {
+            "name": "proteins_g_per_100",
+            "type": "number",
+            "description": "Protein per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "PROCNT",
+              "usda_fdc_id": 1003,
+              "usda_fdc_number": "203"
+            }
+          },
+          {
+            "name": "carbohydrates_g_per_100",
+            "type": "number",
+            "description": "Carbohydrate, by difference per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "CHOCDF",
+              "usda_fdc_id": 1005,
+              "usda_fdc_number": "205"
+            }
+          },
+          {
+            "name": "sugars_g_per_100",
+            "type": "number",
+            "description": "Sugars, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "SUGAR",
+              "usda_fdc_id": 2000,
+              "usda_fdc_number": "269"
+            }
+          },
+          {
+            "name": "added_sugars_g_per_100",
+            "type": "number",
+            "description": "Added sugars (No standard code confirmed.) per 100 g or 100 ml (see measured_in).",
+            "unit": "g"
+          },
+          {
+            "name": "fiber_g_per_100",
+            "type": "number",
+            "description": "Dietary fiber, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "FIBTG",
+              "usda_fdc_id": 1079,
+              "usda_fdc_number": "291"
+            }
+          },
+          {
+            "name": "fat_g_per_100",
+            "type": "number",
+            "description": "Fat, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "FAT",
+              "usda_fdc_id": 1004,
+              "usda_fdc_number": "204"
+            }
+          },
+          {
+            "name": "saturated_fat_g_per_100",
+            "type": "number",
+            "description": "Saturated fatty acids, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "FASAT",
+              "usda_fdc_id": 1258,
+              "usda_fdc_number": "606"
+            }
+          },
+          {
+            "name": "monounsaturated_fat_g_per_100",
+            "type": "number",
+            "description": "Monounsaturated fatty acids, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "FAMS",
+              "usda_fdc_id": 1292,
+              "usda_fdc_number": "645"
+            }
+          },
+          {
+            "name": "polyunsaturated_fat_g_per_100",
+            "type": "number",
+            "description": "Polyunsaturated fatty acids, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "FAPU",
+              "usda_fdc_id": 1293,
+              "usda_fdc_number": "646"
+            }
+          },
+          {
+            "name": "trans_fat_g_per_100",
+            "type": "number",
+            "description": "Trans fatty acids, total per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "FATRN",
+              "usda_fdc_id": 1257,
+              "usda_fdc_number": "605"
+            }
+          },
+          {
+            "name": "cholesterol_mg_per_100",
+            "type": "number",
+            "description": "Cholesterol per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "CHOLE",
+              "usda_fdc_id": 1253,
+              "usda_fdc_number": "601"
+            }
+          },
+          {
+            "name": "salt_g_per_100",
+            "type": "number",
+            "description": "Salt (2.5 × sodium; worked out from sodium_mg when an entry gave only sodium. INFOODS NACL is in mg.) per 100 g or 100 ml (see measured_in).",
+            "unit": "g",
+            "codes": {
+              "infoods": "NACL"
+            }
+          },
+          {
+            "name": "sodium_mg_per_100",
+            "type": "number",
+            "description": "Sodium (Worked out from salt_g (salt / 2.5) when an entry gave only salt.) per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "NA",
+              "usda_fdc_id": 1093,
+              "usda_fdc_number": "307"
+            }
+          },
+          {
+            "name": "potassium_mg_per_100",
+            "type": "number",
+            "description": "Potassium per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "K",
+              "usda_fdc_id": 1092,
+              "usda_fdc_number": "306"
+            }
+          },
+          {
+            "name": "calcium_mg_per_100",
+            "type": "number",
+            "description": "Calcium per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "CA",
+              "usda_fdc_id": 1087,
+              "usda_fdc_number": "301"
+            }
+          },
+          {
+            "name": "iron_mg_per_100",
+            "type": "number",
+            "description": "Iron per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "FE",
+              "usda_fdc_id": 1089,
+              "usda_fdc_number": "303"
+            }
+          },
+          {
+            "name": "magnesium_mg_per_100",
+            "type": "number",
+            "description": "Magnesium per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "MG",
+              "usda_fdc_id": 1090,
+              "usda_fdc_number": "304"
+            }
+          },
+          {
+            "name": "zinc_mg_per_100",
+            "type": "number",
+            "description": "Zinc per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "ZN",
+              "usda_fdc_id": 1095,
+              "usda_fdc_number": "309"
+            }
+          },
+          {
+            "name": "phosphorus_mg_per_100",
+            "type": "number",
+            "description": "Phosphorus per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "P",
+              "usda_fdc_id": 1091,
+              "usda_fdc_number": "305"
+            }
+          },
+          {
+            "name": "vitamin_a_ug_per_100",
+            "type": "number",
+            "description": "Vitamin A (As on labels; USDA 1106 is retinol activity equivalents (RAE).) per 100 g or 100 ml (see measured_in).",
+            "unit": "ug",
+            "codes": {
+              "usda_fdc_id": 1106,
+              "usda_fdc_number": "320"
+            }
+          },
+          {
+            "name": "vitamin_c_mg_per_100",
+            "type": "number",
+            "description": "Vitamin C per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "VITC",
+              "usda_fdc_id": 1162,
+              "usda_fdc_number": "401"
+            }
+          },
+          {
+            "name": "vitamin_d_ug_per_100",
+            "type": "number",
+            "description": "Vitamin D (D2 + D3) per 100 g or 100 ml (see measured_in).",
+            "unit": "ug",
+            "codes": {
+              "infoods": "VITD",
+              "usda_fdc_id": 1114,
+              "usda_fdc_number": "328"
+            }
+          },
+          {
+            "name": "vitamin_e_mg_per_100",
+            "type": "number",
+            "description": "Vitamin E (As on labels; the codes are alpha-tocopherol.) per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "TOCPHA",
+              "usda_fdc_id": 1109,
+              "usda_fdc_number": "323"
+            }
+          },
+          {
+            "name": "vitamin_k_ug_per_100",
+            "type": "number",
+            "description": "Vitamin K (USDA 1185 is phylloquinone (K1) only; INFOODS VITK is K1 + K2.) per 100 g or 100 ml (see measured_in).",
+            "unit": "ug",
+            "codes": {
+              "infoods": "VITK",
+              "usda_fdc_id": 1185,
+              "usda_fdc_number": "430"
+            }
+          },
+          {
+            "name": "thiamin_mg_per_100",
+            "type": "number",
+            "description": "Thiamin per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "THIA",
+              "usda_fdc_id": 1165,
+              "usda_fdc_number": "404"
+            }
+          },
+          {
+            "name": "riboflavin_mg_per_100",
+            "type": "number",
+            "description": "Riboflavin per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "RIBF",
+              "usda_fdc_id": 1166,
+              "usda_fdc_number": "405"
+            }
+          },
+          {
+            "name": "niacin_mg_per_100",
+            "type": "number",
+            "description": "Niacin (preformed) per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "NIA",
+              "usda_fdc_id": 1167,
+              "usda_fdc_number": "406"
+            }
+          },
+          {
+            "name": "vitamin_b6_mg_per_100",
+            "type": "number",
+            "description": "Vitamin B6 per 100 g or 100 ml (see measured_in).",
+            "unit": "mg",
+            "codes": {
+              "infoods": "VITB6A",
+              "usda_fdc_id": 1175,
+              "usda_fdc_number": "415"
+            }
+          },
+          {
+            "name": "folate_ug_per_100",
+            "type": "number",
+            "description": "Folate (As on labels, usually dietary folate equivalents; total folate is INFOODS FOL, USDA 1177.) per 100 g or 100 ml (see measured_in).",
+            "unit": "ug",
+            "codes": {
+              "infoods": "FOLDFE",
+              "usda_fdc_id": 1190,
+              "usda_fdc_number": "435"
+            }
+          },
+          {
+            "name": "vitamin_b12_ug_per_100",
+            "type": "number",
+            "description": "Vitamin B12 per 100 g or 100 ml (see measured_in).",
+            "unit": "ug",
+            "codes": {
+              "infoods": "VITB12",
+              "usda_fdc_id": 1178,
+              "usda_fdc_number": "418"
+            }
+          },
+          {
+            "name": "ingredients",
+            "type": "string",
+            "description": "The ingredients as written on the label."
+          }
+        ],
+        "missingValues": [
+          ""
+        ]
+      }
+    }
+  ]
+}

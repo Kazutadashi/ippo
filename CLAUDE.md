@@ -120,7 +120,8 @@ other exceptions, both by the owner's choice: the app id,
 `io.github.kazutadashi.ippo` in `android/app/build.gradle.kts` and
 `linux/CMakeLists.txt`, based on the project's public GitHub address,
 because an app id can never change once released (use it nowhere
-else); and the owner's own food list in `foods/foods.jsonl`, shared
-for others to use, written without device names or ids.)
+else); and the owner's own food list in `foods/` (`foods.jsonl`,
+`foods.csv`, `datapackage.json`, CC0), shared for others to use, made
+by `python -m ippo share-foods`, without device names, ids or times.)
 Examples, defaults, tests, and sample data use generic placeholders (`my-phone`, `/path/to/data`, "Read 10 pages"). The owner's
 own configuration lives only in their data folder, never in the code.

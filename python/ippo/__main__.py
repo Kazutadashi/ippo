@@ -3,7 +3,7 @@
 
     python -m ippo summary /path/to/data
     python -m ippo export /path/to/data /path/to/export-folder
-    python -m ippo share-foods /path/to/data /path/to/foods.jsonl
+    python -m ippo share-foods /path/to/data /path/to/shared-foods-folder
 """
 
 import argparse
@@ -28,11 +28,11 @@ def main():
     export.add_argument("--no-parquet", action="store_true", help="write CSV only")
     share = commands.add_parser(
         "share-foods",
-        help="write your food list as one foods.jsonl to share: each food as it is "
-        "now, without device names, ids or times",
+        help="write your food list to share: foods.jsonl (for Ippo), foods.csv and "
+        "datapackage.json (a Frictionless Data Package), without device names, ids or times",
     )
     share.add_argument("folder", help="the data folder (the one holding events/)")
-    share.add_argument("out", help="the file to write, such as foods.jsonl")
+    share.add_argument("out", help="the folder to write the files into")
     arguments = parser.parse_args()
 
     data = load(arguments.folder)

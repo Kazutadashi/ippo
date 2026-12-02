@@ -110,15 +110,19 @@ Each docstring explains its table in detail: `help(ippo.food.food_days)`.
 ## Share your food list
 
 ```
-python -m ippo share-foods /path/to/data foods.jsonl
+python -m ippo share-foods /path/to/data /path/to/shared-foods
 ```
 
 writes your foods, each as it is now (name, unit, label values, serving,
-ingredients), as one `foods.jsonl` for someone else to copy into their
-own `events/` folder: the app gathers the foods in. No device names or
-ids, no times you made or changed them, and no deleted foods go into it.
-Each food keeps its own id, so the same list shared twice adds nothing
-twice.
+ingredients), into a folder of three files: `foods.jsonl` for someone
+else to copy into their own `events/` folder (the app gathers the foods
+in), `foods.csv` for any other tool, and `datapackage.json`, a
+Frictionless Data Package describing every column with its UCUM unit
+and the nutrient's INFOODS and USDA FoodData Central codes, licensed
+CC0. No device names or ids, no times you made or changed them, and no
+deleted foods go into it. Each food keeps its own id, so the same list
+shared twice adds nothing twice. This repository's `foods/` folder is
+one, made this way.
 
 ## Export: for any other program
 

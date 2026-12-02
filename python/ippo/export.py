@@ -41,12 +41,16 @@ def parquet_available():
     return True
 
 
-def export(tables, out_folder, parquet=None):
+def export(tables, out_folder, parquet=None, about=None, readme=True):
     """Writes ``tables`` (a dict of table name to DataFrame) into
     ``out_folder``, created if needed, and returns the paths written.
 
     ``parquet``: True to write Parquet files (needs ``pyarrow``), False
     not to, None (the default) to write them when ``pyarrow`` is there.
+    ``about``: fields that replace the package's own in
+    ``datapackage.json`` (its name, title, description, licenses), for a
+    package meant for others. ``readme``: False to leave out
+    ``README.txt`` (a package with its own README).
     """
     out_folder = Path(out_folder)
     out_folder.mkdir(parents=True, exist_ok=True)
@@ -72,8 +76,9 @@ def export(tables, out_folder, parquet=None):
         codebook_rows.extend(_codebook_row(name, column) for column in columns)
 
     package_path = out_folder / "datapackage.json"
+    package = {**_package(resources), **(about or {})}
     package_path.write_text(
-        json.dumps(_package(resources), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        json.dumps(package, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     written.append(package_path)
 
@@ -81,9 +86,10 @@ def export(tables, out_folder, parquet=None):
     pd.DataFrame(codebook_rows).to_csv(codebook_path, index=False)
     written.append(codebook_path)
 
-    readme_path = out_folder / "README.txt"
-    readme_path.write_text(_README.format(parquet=_PARQUET_NOTE if parquet else ""), encoding="utf-8")
-    written.append(readme_path)
+    if readme:
+        readme_path = out_folder / "README.txt"
+        readme_path.write_text(_README.format(parquet=_PARQUET_NOTE if parquet else ""), encoding="utf-8")
+        written.append(readme_path)
     return written
 
 
