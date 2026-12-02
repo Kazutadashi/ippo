@@ -499,6 +499,7 @@ class _HabitPreviewState extends State<_HabitPreview> {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(
+                      color: habit.textColor(theme),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
