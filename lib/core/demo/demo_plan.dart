@@ -57,8 +57,9 @@ class DemoEvent {
 /// Its random numbers come from a fixed seed, so the demo is the same
 /// every time apart from the dates.
 class DemoPlan {
-  /// Creates a plan for [dayCount] days ending on the day of [now].
-  DemoPlan({required this.now, this.dayCount = 28})
+  /// Creates a plan for [dayCount] days ending on the day of [now]:
+  /// about six months, so the charts have a real history to show.
+  DemoPlan({required this.now, this.dayCount = 182})
     : today = currentDay(now),
       random = Random(20261120);
 
@@ -89,6 +90,35 @@ class DemoPlan {
   /// 24 run into the next morning.
   DateTime at(DateTime day, double hours) =>
       day.add(Duration(minutes: (hours * 60).round()));
+
+  /// Whether [day] is one of the demo's full days, when every goal is
+  /// met: today (so Home opens gold), and about two days in five
+  /// before it. Every module asks this, so they agree. Worked out from
+  /// the date alone, not from [random], so asking never changes the
+  /// other numbers.
+  bool isFullDay(DateTime day) {
+    if (daysAgo(day) == 0) {
+      return true;
+    }
+    final seed = day.year * 10000 + day.month * 100 + day.day;
+    return Random(seed).nextDouble() < 0.4;
+  }
+
+  /// [hours] after midnight on [day], but on today never later than
+  /// just before [now]: for what is done in the morning (waking up,
+  /// a workout), so it shows even when the demo starts early.
+  DateTime soFar(DateTime day, double hours) {
+    final planned = at(day, hours);
+    if (daysAgo(day) != 0) {
+      return planned;
+    }
+    final latest = now.subtract(const Duration(minutes: 2));
+    final earliest = at(day, dayStartHour + 0.05);
+    if (planned.isBefore(latest)) {
+      return planned;
+    }
+    return latest.isBefore(earliest) ? earliest : latest;
+  }
 
   /// A random amount between -[spread] and +[spread].
   double wobble(double spread) => (random.nextDouble() * 2 - 1) * spread;

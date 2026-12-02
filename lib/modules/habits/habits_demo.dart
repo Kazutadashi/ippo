@@ -185,10 +185,8 @@ List<DemoEvent> habitsDemoEvents(DemoPlan plan) {
         continue;
       }
       final isToday = plan.daysAgo(day) == 0;
-      // Today, only the likely ones are done yet, in the morning.
-      if (isToday && habit.chance < 0.8) {
-        continue;
-      }
+      // On a full day (see `DemoPlan.isFullDay`), every habit due is done.
+      final isFull = plan.isFullDay(day);
       // A waiting day (done often enough lately): usually nothing to
       // record, but every third day of the month a ✗, as people tap;
       // where the chain holds around it, the grid shows it as covered.
@@ -212,13 +210,13 @@ List<DemoEvent> habitsDemoEvents(DemoPlan plan) {
         }
         continue;
       }
-      final isDone = plan.chance(habit.chance);
+      final isDone = isFull || plan.chance(habit.chance);
       if (isDone) {
         doneDays.add(day);
       }
       events.add(
         plan.event(
-          plan.at(day, isToday ? 8.5 : 21),
+          isToday ? plan.soFar(day, 8.5) : plan.at(day, 21),
           habitsModuleName,
           'habit_entry_recorded',
           {'habit_id': created.id, 'date': formatDate(day), 'value': isDone},

@@ -9,31 +9,45 @@ import '../../core/module.dart';
 import 'sleep_log.dart';
 
 /// Getting up around 07:00 and to bed around 23:15, a little later at
-/// weekends and later this week, with a nap on Saturday afternoons.
+/// weekends and later this week, with a nap on Saturday afternoons; a
+/// sleep goal of in bed by 23:30 and up by 07:30, kept on every full
+/// day (see `DemoPlan.isFullDay`).
 List<DemoEvent> sleepDemoEvents(DemoPlan plan) {
-  final events = <DemoEvent>[];
+  final events = <DemoEvent>[
+    plan.event(
+      plan.at(plan.firstDay, 9),
+      sleepModuleName,
+      'sleep_goal_recorded',
+      {'date': formatDate(plan.firstDay), 'bed_by': '23:30', 'up_by': '07:30'},
+    ),
+  ];
   for (final day in plan.days) {
     final date = formatDate(day);
     final isWeekend =
         day.weekday == DateTime.saturday || day.weekday == DateTime.sunday;
-    final woke = plan.at(day, (isWeekend ? 8 : 6.9) + plan.wobble(0.4));
+    // A full day starts on time; others may sleep in at weekends.
+    final wakeHours = plan.isFullDay(day)
+        ? 6.8 + plan.wobble(0.4)
+        : (isWeekend ? 8 : 6.9) + plan.wobble(0.4);
+    final woke = plan.soFar(day, wakeHours);
     events.add(
       plan.event(
-        woke.add(const Duration(minutes: 4)),
+        woke.add(const Duration(minutes: 1)),
         sleepModuleName,
         'woke_up_recorded',
         {'date': date, 'at': formatTimestamp(woke)},
       ),
     );
-    // Hours past 24 are after midnight; the night still belongs to
-    // [day]. Tonight's bedtime is left out by the plan until it happens.
-    // This week, bedtimes slip about 40 minutes later, so Lately shows
-    // less sleep than usual.
+    // Tonight's bedtime counts for tomorrow's goal: on time before a full
+    // day. Otherwise, hours past 24 are after midnight; the night still
+    // belongs to [day], and the plan leaves tonight out until it
+    // happens. This week, bedtimes slip about 40 minutes later, so
+    // Lately shows less sleep than usual.
     final later = plan.daysAgo(day) < 7 ? 0.7 : 0.0;
-    final bedtime = plan.at(
-      day,
-      (isWeekend ? 23.8 : 23.2) + later + plan.wobble(0.5),
-    );
+    final bedHours = plan.isFullDay(addDays(day, 1))
+        ? 22.9 + plan.wobble(0.35)
+        : (isWeekend ? 23.8 : 23.2) + later + plan.wobble(0.5);
+    final bedtime = plan.at(day, bedHours);
     events.add(
       plan.event(
         bedtime.add(const Duration(minutes: 1)),

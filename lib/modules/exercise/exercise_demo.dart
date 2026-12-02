@@ -32,24 +32,24 @@ const List<_DemoExercise> _exercises = [
   (name: 'Calf raise', measuredIn: 'reps', start: 20, workout: 'legs'),
 ];
 
-/// Which workout falls on a day, by how many days ago it is: push, pull,
-/// legs, then a rest day, round and round. Today is a long session
-/// (push and pull), so the Home tile shows more exercises than fit.
-List<String> _workoutsOn(int daysAgo) {
-  if (daysAgo == 0) {
-    return ['push', 'pull'];
-  }
-  return switch (daysAgo % 4) {
-    1 => ['legs'],
-    2 => ['pull'],
-    3 => ['push'],
-    _ => [],
-  };
-}
+/// The days of the week (ISO numbers, 1 is Monday) each workout is
+/// planned for: push Monday and Thursday, pull Tuesday and Friday, legs
+/// Wednesday and Saturday; Sunday is a rest day.
+const Map<String, List<int>> _workoutDays = {
+  'push': [1, 4],
+  'pull': [2, 5],
+  'legs': [3, 6],
+};
 
-/// The exercises above, trained in turn and slowly getting better (dips
-/// with a little extra weight in the later weeks), and the day's steps
-/// typed in each evening, slowly going up.
+/// How many days apart the goals are raised, as the sets get easier.
+const int _goalStep = 30;
+
+/// The exercises above, each with a goal of 3 sets on its workout's
+/// days, raised every month as they get better; trained on most planned
+/// days, every planned set met on a full day (see `DemoPlan.isFullDay`),
+/// sometimes short or skipped on others. The day's steps are typed in
+/// each evening (at lunch today), slowly going up, against a goal of
+/// 8,000 that every full day meets.
 List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
   final events = <DemoEvent>[];
   final ids = <String, String>{};
@@ -64,28 +64,77 @@ List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
     ids[exercise.name] = created.id;
     events.add(created);
   }
+  events.add(
+    plan.event(
+      plan.at(plan.firstDay, 7.3),
+      exerciseModuleName,
+      'steps_goal_recorded',
+      {'date': formatDate(plan.firstDay), 'steps': 8000},
+    ),
+  );
+
+  /// The best set of [exercise] on a day [ago] days before today: from
+  /// its start on the first day to about 60 % more today.
+  int bestOn(_DemoExercise exercise, int ago) {
+    final progress = 1 - ago / (plan.dayCount - 1);
+    return (exercise.start * (1 + 0.6 * progress)).round();
+  }
+
+  /// The goal's reps or seconds: a little under the best, so the goal is
+  /// met on a good day and not always on others.
+  int goalOn(_DemoExercise exercise, int ago) {
+    final isReps = exercise.measuredIn == 'reps';
+    final value = bestOn(exercise, ago) - (isReps ? 3 : 8);
+    return value < 1 ? 1 : value;
+  }
 
   for (final day in plan.days) {
     final date = formatDate(day);
     final ago = plan.daysAgo(day);
     final isToday = ago == 0;
-    // From 0 on the first day to 1 today.
-    final progress = 1 - ago / (plan.dayCount - 1);
-    final workouts = _workoutsOn(ago);
-    // In the evening, but this morning today, so it shows all day.
-    var minute = isToday ? 7 * 60.0 : 18 * 60.0;
-    for (final exercise in _exercises) {
-      if (!workouts.contains(exercise.workout)) {
-        continue;
-      }
-      final isReps = exercise.measuredIn == 'reps';
-      final best = (exercise.start * (1 + 0.4 * progress)).round();
-      for (var number = 1; number <= 3; number++) {
-        // Each set a little weaker than the one before.
-        final value = best - (number - 1) * (isReps ? 2 : 5);
+    final isFull = plan.isFullDay(day);
+
+    // Every month (and on the first day), each goal is raised to fit.
+    final sinceStart = plan.dayCount - 1 - ago;
+    if (sinceStart % _goalStep == 0) {
+      for (final (index, exercise) in _exercises.indexed) {
         events.add(
           plan.event(
-            plan.at(day, minute / 60),
+            plan.at(day, 7.2 + index / 600),
+            exerciseModuleName,
+            'goal_recorded',
+            {
+              'exercise_id': ids[exercise.name],
+              'date': date,
+              'days': _workoutDays[exercise.workout],
+              'sets': 3,
+              exercise.measuredIn: goalOn(exercise, ago),
+            },
+          ),
+        );
+      }
+    }
+
+    // In the evening, but in the morning today, so it shows all day.
+    var minute = isToday ? 7 * 60.0 : 18 * 60.0;
+    for (final exercise in _exercises) {
+      if (!_workoutDays[exercise.workout]!.contains(day.weekday)) {
+        continue;
+      }
+      // Not every planned workout happens, nor in full.
+      if (!isFull && plan.chance(0.2)) {
+        continue;
+      }
+      final setCount = isFull || plan.chance(0.6) ? 3 : 2;
+      final isReps = exercise.measuredIn == 'reps';
+      final best =
+          bestOn(exercise, ago) + (isFull ? 0 : plan.wobble(2).round());
+      for (var number = 1; number <= setCount; number++) {
+        // Each set a little weaker than the one before.
+        final value = best - (number - 1) * (isReps ? 1 : 3);
+        events.add(
+          plan.event(
+            plan.soFar(day, minute / 60),
             exerciseModuleName,
             'set_recorded',
             {
@@ -94,7 +143,8 @@ List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
               'set_number': number,
               exercise.measuredIn: value < 1 ? 1 : value,
               // Weighted dips once they get easy.
-              if (exercise.name == 'Dip' && progress > 0.5) 'weight_kg': 5,
+              if (exercise.name == 'Dip' && ago < plan.dayCount / 2)
+                'weight_kg': 5,
             },
           ),
         );
@@ -103,17 +153,17 @@ List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
     }
 
     // Steps: typed in at night, or at lunch so far today. Slowly walking
-    // more over the weeks, so Lately shows a rise.
+    // more over the months, so the chart and Lately show a rise.
+    final progress = 1 - ago / (plan.dayCount - 1);
+    final usual = (6500 + 2500 * progress + plan.wobble(2000)).round();
     events.add(
       plan.event(
-        plan.at(day, isToday ? 13 : 21.5),
+        plan.soFar(day, isToday ? 13 : 21.5),
         exerciseModuleName,
         'steps_recorded',
         {
           'date': date,
-          'steps': isToday
-              ? 4200 + plan.random.nextInt(1500)
-              : (6000 + 3500 * progress + plan.wobble(1500)).round(),
+          'steps': isFull ? 8200 + plan.random.nextInt(3000) : usual,
         },
       ),
     );

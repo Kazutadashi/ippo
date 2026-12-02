@@ -37,8 +37,8 @@ void main() {
     expect({for (final event in events) event.id}.length, events.length);
   });
 
-  test('it is small: well under half a megabyte', () {
-    expect(utf8.encode(text).length, lessThan(500 * 1000));
+  test('it stays small enough to keep in memory: under 3 MB', () {
+    expect(utf8.encode(text).length, lessThan(3 * 1000 * 1000));
   });
 
   test('every module has data, ending today', () {
@@ -64,11 +64,11 @@ void main() {
 
     final exercise = ExerciseLog.fromEvents(events);
     expect(exercise.activeExercises, hasLength(12));
-    // Today is a long session: more exercises than the Home tile shows.
+    // Today (a Friday) is a pull day, done in full: four exercises.
     final doneToday = exercise.activeExercises
         .where((item) => exercise.setsOn(day, item.id).isNotEmpty)
         .length;
-    expect(doneToday, greaterThan(4));
+    expect(doneToday, 4);
     expect(exercise.sets, isNotEmpty);
     expect(exercise.steps.any((steps) => steps.date == day), isTrue);
 

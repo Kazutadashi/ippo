@@ -8,6 +8,8 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ippo/core/app_state.dart';
+import 'package:ippo/core/dates.dart';
+import 'package:ippo/core/day_goal.dart';
 import 'package:ippo/core/storage/memory_data_folder.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/modules/all_modules.dart';
@@ -67,6 +69,29 @@ void main() {
       expect(realFiles(), before);
     },
   );
+
+  test('the demo opens on a full day, with full days before it', () async {
+    await startDemo(appState);
+    List<DayGoal> goalsOn(DateTime day) => [
+      for (final module in allModules) ...module.dayGoals(appState, day),
+    ];
+
+    final todaysGoals = goalsOn(today());
+    expect(todaysGoals.where((goal) => goal.counts), isNotEmpty);
+    expect(isFullDay(todaysGoals), isTrue);
+    // Food, habits, steps and sleep count every day; exercise on
+    // planned days.
+    expect(todaysGoals.where((goal) => goal.counts).length, greaterThan(3));
+
+    // Some full days, and some not, over the last two months.
+    var full = 0;
+    for (var back = 1; back <= 60; back++) {
+      if (isFullDay(goalsOn(addDays(today(), -back)))) {
+        full++;
+      }
+    }
+    expect(full, inInclusiveRange(10, 40));
+  });
 
   test('the demo works before a data folder is chosen', () async {
     final emptySettings = Directory.systemTemp.createTempSync('ippo_s_');

@@ -231,13 +231,19 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                             ),
                           ),
                           const SizedBox(width: Spacing.small),
-                          Text(
-                            sameUnit
-                                ? goal.describe()
-                                : (exercise.measuredIn == MeasuredIn.reps
-                                      ? 'reps'
-                                      : 'seconds'),
-                            style: textTheme.bodyMedium?.copyWith(color: muted),
+                          // With large text the goal gives way first.
+                          Flexible(
+                            child: Text(
+                              sameUnit
+                                  ? goal.describe()
+                                  : (exercise.measuredIn == MeasuredIn.reps
+                                        ? 'reps'
+                                        : 'seconds'),
+                              style: textTheme.bodyMedium?.copyWith(
+                                color: muted,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
                         ],
                       ),

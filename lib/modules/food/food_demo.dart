@@ -5,6 +5,8 @@
 /// them: the calorie limit and the body card in Settings.
 library;
 
+import 'dart:math';
+
 import '../../core/dates.dart';
 import '../../core/module.dart';
 import '../../core/number_input.dart';
@@ -264,7 +266,10 @@ List<DemoEvent> foodDemoEvents(DemoPlan plan) {
     eat(day, 12.6, 'Rice, cooked', some(250));
     eat(day, 12.62, 'Chicken breast', some(160));
     eat(day, 12.64, 'Wholemeal bread', 36);
-    if (plan.chance(0.3)) {
+    // A full day (see `DemoPlan.isFullDay`) stays under the limit: an
+    // apple, no late snack. Other days, sometimes chips and more.
+    final isFull = plan.isFullDay(day);
+    if (!isFull && plan.chance(0.45)) {
       eat(day, 16, 'Potato chips', 56);
     } else {
       eat(day, 16, 'Apple', some(180));
@@ -276,13 +281,18 @@ List<DemoEvent> foodDemoEvents(DemoPlan plan) {
       eat(day, 19.2, 'Rice, cooked', some(220));
       eat(day, 19.22, 'Chicken breast', some(150));
     }
-    if (plan.chance(0.5)) {
+    if (!isFull && plan.chance(0.6)) {
       eat(day, 21, 'Greek yogurt', 150);
+      if (plan.chance(0.4)) {
+        eat(day, 21.5, 'Potato chips', 56);
+      }
     }
 
-    // A weighing every third morning, slowly going down.
+    // A weighing every third morning, going down fast at first, then
+    // levelling off, as weight does.
     if (ago % 3 == 0) {
-      final kilograms = 68.5 - 0.04 * (plan.dayCount - ago) + plan.wobble(0.3);
+      final sinceStart = plan.dayCount - 1 - ago;
+      final kilograms = 66.8 + 5 * exp(-sinceStart / 70) + plan.wobble(0.3);
       events.add(
         plan.event(plan.at(day, 7.1), bodyModuleName, 'weight_recorded', {
           'date': formatDate(day),
