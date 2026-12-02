@@ -106,6 +106,11 @@ ThemeMode parseThemeMode(String? name) {
   return ThemeMode.system;
 }
 
+/// The main text color in dark mode: a soft, slightly cool white (about
+/// 90 % of white), which reads clearly on the navy without the glare of
+/// pure white.
+const Color darkText = Color(0xFFE4E8EF);
+
 /// The corner radius of every control: fields, buttons, choices.
 const double controlRadius = 10;
 
@@ -131,8 +136,8 @@ const double cardRadius = 12;
 /// With [matchSystem], the colors are worked out the way Android works
 /// out its own ("tonal spot"), so they match the rest of the phone.
 ///
-/// In dark mode, text is pure white rather than the theme's tinted
-/// off-white, for the clearest contrast. The dark background is a very
+/// In dark mode, text is a soft white ([darkText]) rather than the
+/// theme's tinted off-white: clear, without the glare of pure white. The dark background is a very
 /// deep navy, the night sky of the Home landscape, so every screen
 /// belongs with it and cards stand out from the page. With [trueBlack],
 /// the background is true black instead (which saves power on OLED
@@ -165,8 +170,9 @@ ThemeData buildTheme(
   // choice gets this faint wash of it; nothing else is tinted.
   final selected = Color.alphaBlend(main.withValues(alpha: 0.12), card);
   final colorScheme = generated.copyWith(
-    // Main text pure white in dark mode; gray text stays gray.
-    onSurface: isDark ? Colors.white : null,
+    // Main text a soft white in dark mode: pure white glares on the
+    // navy; gray text stays gray.
+    onSurface: isDark ? darkText : null,
     surface: page,
     surfaceContainerLowest: isDark ? darkSurfaces[1] : Colors.white,
     surfaceContainerLow: isDark ? darkSurfaces[2] : null,
@@ -180,7 +186,7 @@ ThemeData buildTheme(
     // Secondary buttons and saved values: a neutral gray fill, not a
     // pastel of the accent, so the accent still means something.
     secondaryContainer: raised,
-    onSecondaryContainer: isDark ? Colors.white : generated.onSurface,
+    onSecondaryContainer: isDark ? darkText : generated.onSurface,
   );
   // Card edges: a hairline, so cards separate from the page without a
   // shadow.

@@ -633,7 +633,8 @@ module's icon, so a glance says which tab a tile belongs to.
    only as much lighter or darker as it takes to read on the background
    (`Habit.displayColor`, `readableOn`): a yellow habit is a deeper
    yellow in light mode. Nothing else on the screen takes them.
-8. **Pure white text in dark mode**, for the clearest contrast; gray
+8. **Soft white text in dark mode** (`darkText`, about 90 % white):
+   clear on the navy without the glare of pure white; gray
    text stays gray. **True black** is an option in Settings for OLED
    screens: the background is black, cards the darkest grays.
 9. **One color for the whole app.** Modules have no colors of their

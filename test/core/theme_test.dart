@@ -167,9 +167,9 @@ void main() {
     expect(readableOn(amber, nearBlack), amber);
   });
 
-  test('dark mode has white text, and true black when chosen', () {
+  test('dark mode has soft white text, and true black when chosen', () {
     final dark = buildTheme(const Color(0xFF00897B), Brightness.dark);
-    expect(dark.colorScheme.onSurface, Colors.white);
+    expect(dark.colorScheme.onSurface, darkText);
     final black = buildTheme(
       const Color(0xFF00897B),
       Brightness.dark,
