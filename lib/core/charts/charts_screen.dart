@@ -19,11 +19,12 @@ import 'chart_math.dart';
 import 'chart_screen.dart';
 import 'chart_sparkline.dart';
 
-/// How many days each row sums up: its small line and its trend.
-const int _rowDays = 30;
+/// How many days each row sums up: its small line and its trend. Three
+/// months, so a slow change (weight, a growing best set) shows.
+const int _rowDays = 90;
 
-/// One card per module with charts, in the order of `allModules`, and in
-/// it one row per chart: its name, its change per week over the last 30
+/// One group per module with charts, in the order of `allModules`, and
+/// in it one row per chart: its name, its change per week over the last 90
 /// days, a small line of those days, and its latest 7-day mean.
 class ChartsScreen extends StatelessWidget {
   /// Creates the screen for [appState].
@@ -56,13 +57,12 @@ class ChartsScreen extends StatelessWidget {
               // summary before the charts themselves.
               if (lately != null) lately,
               if (groups.isEmpty) const NoteText('Nothing logged yet.'),
-              for (final (module, charts) in groups) ...[
-                SectionCard(
+              // One group per module, as in Settings: its name, then a
+              // card of rows with hairlines between them.
+              for (final (module, charts) in groups)
+                SettingsGroup(
+                  title: module.title,
                   children: [
-                    CardHeader(
-                      iconWidget: module.buildIcon(),
-                      title: module.title,
-                    ),
                     for (final spec in charts)
                       _ChartRow(
                         spec: spec,
@@ -70,8 +70,6 @@ class ChartsScreen extends StatelessWidget {
                       ),
                   ],
                 ),
-                const SizedBox(height: Spacing.small),
-              ],
             ],
           );
         },
@@ -160,7 +158,12 @@ class _ChartRow extends StatelessWidget {
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 56),
             child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: Spacing.small),
+              padding: const EdgeInsets.fromLTRB(
+                Spacing.medium,
+                Spacing.small,
+                4,
+                Spacing.small,
+              ),
               child: Row(
                 children: [
                   Expanded(
@@ -169,11 +172,12 @@ class _ChartRow extends StatelessWidget {
                       children: [
                         Text(
                           unit == null ? spec.title : '${spec.title} ($unit)',
-                          style: theme.textTheme.bodyLarge,
+                          style: theme.textTheme.titleSmall,
                         ),
+                        const SizedBox(height: 2),
                         Text(
                           summary,
-                          style: theme.textTheme.bodyMedium?.copyWith(
+                          style: theme.textTheme.bodySmall?.copyWith(
                             color: muted,
                           ),
                         ),
