@@ -463,6 +463,10 @@ Rules:
 - **No nested screens for details.** A thing opens at most one level
   deep (an exercise's name opens its form); a detail that needs its own
   screen to reach is left out until it is needed.
+- The tracker shows **the day's plan**: on Exercise, the exercises
+  planned for that weekday ("Nothing planned for Tuesday." otherwise).
+  The rest wait in "Other exercises" behind "Show 4"; any of them with
+  sets that day stays in view, so nothing logged is ever hidden.
 - A **builder and a tracker** are kept apart where a thing has a plan.
   The thing is an object with attributes (an exercise's name, unit,
   description and goal), edited in one form laid out as a list: a label

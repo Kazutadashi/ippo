@@ -25,8 +25,9 @@ import 'steps_card.dart';
 ///
 /// The exercises planned for the day shown come first, in a "Planned"
 /// card, each with a field per planned set. The others follow in "Other
-/// exercises" (just "Exercises" on a day with no plan), each with one
-/// field. Typing a number into a field logs a set of exactly that.
+/// exercises", hidden until "Show" is pressed (except any with sets on
+/// the day), each with one field. Typing a number into a field logs a
+/// set of exactly that.
 class ExerciseHomeScreen extends StatefulWidget {
   /// Creates the screen.
   const ExerciseHomeScreen({super.key, required this.appState});
@@ -42,6 +43,10 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     with FollowsToday {
   @override
   AppState get dayState => widget.appState;
+
+  /// Whether the exercises not planned for the day are all shown. They
+  /// start hidden, so the page is the day's plan.
+  bool _showsOthers = false;
 
   void _open(Widget screen) {
     Navigator.of(context)
@@ -96,22 +101,13 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                   date: date,
                   saved: log.stepsOn(date),
                 ),
-                if (planned.isNotEmpty)
-                  SectionCard(
-                    children: [
-                      const CardHeader(
-                        iconWidget: DumbbellIcon(),
-                        title: 'Planned',
-                      ),
-                      for (final exercise in planned)
-                        _row(log, exercise, date, isPlanned: true),
-                    ],
-                  ),
+                // The day's plan first, always shown, so a day with
+                // nothing planned says so.
                 SectionCard(
                   children: [
                     CardHeader(
                       iconWidget: const DumbbellIcon(),
-                      title: planned.isEmpty ? 'Exercises' : 'Other exercises',
+                      title: 'Planned',
                       action: TextButton.icon(
                         onPressed: () => _open(
                           ExerciseFormScreen(appState: widget.appState),
@@ -120,15 +116,47 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                         label: const Text('New'),
                       ),
                     ),
-                    if (log.activeExercises.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: Spacing.small),
-                        child: NoteText('No exercises yet.'),
+                    if (planned.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: Spacing.small),
+                        child: NoteText(
+                          log.activeExercises.isEmpty
+                              ? 'No exercises yet.'
+                              : 'Nothing planned for '
+                                    '${fullWeekdayNames[shownDay.weekday - 1]}.',
+                        ),
                       ),
-                    for (final exercise in others)
-                      _row(log, exercise, date, isPlanned: false),
+                    for (final exercise in planned)
+                      _row(log, exercise, date, isPlanned: true),
                   ],
                 ),
+                // The rest, hidden unless asked for: only those with
+                // sets on the day stay in view, so nothing logged hides.
+                if (others.isNotEmpty)
+                  SectionCard(
+                    children: [
+                      CardHeader(
+                        iconWidget: const DumbbellIcon(),
+                        title: 'Other exercises',
+                        action: TextButton.icon(
+                          onPressed: () =>
+                              setState(() => _showsOthers = !_showsOthers),
+                          icon: Icon(
+                            _showsOthers
+                                ? Icons.expand_less
+                                : Icons.expand_more,
+                          ),
+                          label: Text(
+                            _showsOthers ? 'Hide' : 'Show ${others.length}',
+                          ),
+                        ),
+                      ),
+                      for (final exercise in others)
+                        if (_showsOthers ||
+                            log.setsOn(date, exercise.id).isNotEmpty)
+                          _row(log, exercise, date, isPlanned: false),
+                    ],
+                  ),
               ],
             );
           },

@@ -119,6 +119,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
+  /// Shows the exercises not planned for the day, which start hidden.
+  Future<void> showOthers(WidgetTester tester) async {
+    await tester.tap(find.textContaining('Show '));
+    await tester.pumpAndSettle();
+  }
+
   /// The set fields of the tracker, in order.
   Finder setFields() => find.descendant(
     of: find.byType(CommitField),
@@ -141,6 +147,10 @@ void main() {
       expect(find.text('Planned'), findsOneWidget);
       expect(find.text('Other exercises'), findsOneWidget);
       expect(find.text('3 × 12 reps'), findsOneWidget);
+      // Only the plan at first: Push-up and Plank wait behind "Show 2".
+      expect(find.text('Push-up'), findsNothing);
+      expect(setFields(), findsNWidgets(3));
+      await showOthers(tester);
       // Lunge: three planned fields; Push-up and Plank: one each. The
       // goal is only a hint, not a value.
       final fields = tester.widgetList<TextField>(setFields()).toList();
@@ -151,12 +161,29 @@ void main() {
       expect(find.textContaining('Log '), findsNothing);
     });
 
-    testWidgets('on a day with no plan, it is just "Exercises"', (
+    testWidgets('on a day with no plan, it says so', (tester) async {
+      await setUpExercises(tester, ['Push-up']);
+      expect(find.textContaining('Nothing planned for '), findsOneWidget);
+      expect(find.text('Push-up'), findsNothing);
+      await showOthers(tester);
+      expect(find.text('Push-up'), findsOneWidget);
+      await tester.tap(find.text('Hide'));
+      await tester.pumpAndSettle();
+      expect(find.text('Push-up'), findsNothing);
+    });
+
+    testWidgets('an unplanned exercise with sets that day stays in view', (
       tester,
     ) async {
-      await setUpExercises(tester, ['Push-up']);
-      expect(find.text('Planned'), findsNothing);
-      expect(find.text('Exercises'), findsWidgets);
+      await setUpExercises(
+        tester,
+        ['Push-up', 'Lunge'],
+        todaysSets: {
+          'Push-up': [10],
+        },
+      );
+      expect(find.text('Push-up'), findsOneWidget);
+      expect(find.text('Lunge'), findsNothing);
     });
 
     testWidgets('typing a number logs a set of exactly that', (tester) async {
@@ -289,6 +316,7 @@ void main() {
 
   testWidgets('an exercise\'s name opens its form directly', (tester) async {
     await setUpExercises(tester, ['Push-up']);
+    await showOthers(tester);
     await tester.tap(find.text('Push-up'));
     await tester.pumpAndSettle();
     expect(find.text('Per set'), findsOneWidget);
@@ -391,6 +419,7 @@ void main() {
 
   testWidgets('steps come first on the tracker', (tester) async {
     await setUpExercises(tester, ['Push-up']);
+    await showOthers(tester);
     final steps = tester.getTopLeft(find.text('Steps').first).dy;
     final exercises = tester.getTopLeft(find.text('Push-up')).dy;
     expect(steps, lessThan(exercises));

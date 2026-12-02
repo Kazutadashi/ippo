@@ -350,13 +350,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(DayGoalsScreen), findsOneWidget);
-      for (final title in [
-        'Food',
-        'Habits',
-        'Exercise',
-        'Steps',
-        'Sleep',
-      ]) {
+      for (final title in ['Food', 'Habits', 'Exercise', 'Steps', 'Sleep']) {
         expect(find.text(title), findsOneWidget);
       }
     });
