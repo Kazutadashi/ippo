@@ -345,7 +345,7 @@ void main() {
     await showOthers(tester);
     final text = tester.widget<Text>(find.text(name));
     expect(text.maxLines, 2);
-    expect(find.byIcon(Icons.link), findsOneWidget);
+    expect(find.text('2 links'), findsOneWidget);
   });
 
   testWidgets('the form lists the description\'s links', (tester) async {

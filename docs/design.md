@@ -494,8 +494,8 @@ only open another screen.
   exercises" behind "Show 4" (any with sets that day stays in view, so
   nothing logged is ever hidden). Another day's exercises never show
   by themselves.. Each exercise is a row: its name (two lines if long, never cut
-  short), at the right in gray its goal or unit, a link icon when its
-  description holds links, and a chevron (the row opens the exercise,
+  short), at the right in gray its goal or unit; under the name, only when its
+  description holds links, "2 links" with a link icon, small and gray; and a chevron (the row opens the exercise,
   whose screen lists those links, each opening in the browser); under
   it, then one outlined field per
   set (firm outline and bold digits once saved, faint when empty) and a

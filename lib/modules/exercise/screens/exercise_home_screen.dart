@@ -213,14 +213,38 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                 child: Row(
                   children: [
                     // The name, two lines if it is long (never cut
-                    // short); at the right, small and gray, the goal (or
-                    // the unit), and a link icon if its notes have links.
+                    // short); under it, only when its notes have links,
+                    // how many, small and gray. The goal (or the unit)
+                    // is at the right.
                     Expanded(
-                      child: Text(
-                        exercise.name,
-                        style: textTheme.titleMedium,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              exercise.name,
+                              style: textTheme.titleMedium,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (linkCount > 0)
+                              Row(
+                                children: [
+                                  Icon(Icons.link, size: 16, color: muted),
+                                  const SizedBox(width: Spacing.tight),
+                                  Text(
+                                    linkCount == 1
+                                        ? '1 link'
+                                        : '$linkCount links',
+                                    style: textTheme.bodySmall?.copyWith(
+                                      color: muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(width: Spacing.small),
@@ -240,18 +264,6 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    if (linkCount > 0)
-                      Padding(
-                        padding: const EdgeInsets.only(left: Spacing.tight),
-                        child: Icon(
-                          Icons.link,
-                          size: 18,
-                          color: muted,
-                          semanticLabel: linkCount == 1
-                              ? '1 link'
-                              : '$linkCount links',
-                        ),
-                      ),
                     Tooltip(
                       message: 'Edit ${exercise.name}',
                       child: SizedBox(
