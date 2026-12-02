@@ -126,8 +126,9 @@ the gear sit on its clear sky, and nothing else is drawn on it, so no
 button needs a dark backing to be read. Under it, on the page, the date
 ("Wednesday, 18 Nov") and the day bar sit in the same row as on every
 tab (`DayRow`; on a phone narrower than 400 the date is short: "Sat 21
-Nov"). Between the landscape and the date, a **thin bar**
-(`DayGoalsBar`, 4 high in a 24-high press area) shows how much of the
+Nov"). Along the landscape's foot, where it fades into the page, a **thin
+bar** (`DayGoalsBar`, 4 high in a 32-high press area, taking no room
+of its own) shows how much of the
 day's goals is done: one segment per goal that counts that day (the
 calorie limit, every habit due, the exercise, steps, sleep; see
 `IppoModule.dayGoals`), each filled as far as that goal is along, so a
@@ -438,9 +439,9 @@ top right (the module's list or a rare create: **Your foods**,
 
 | Action | Where | Looks like | Examples |
 | --- | --- | --- | --- |
-| The tab's main, everyday action | In the page, above the list it adds to, full width | The screen's one filled button, icon and short label | **+ Add food** |
+| The tab's main, everyday action | In the page, above the list it adds to; with a second way to add, the two side by side, equal width | The screen's one filled button, icon and short label; the second outlined | **+ Add food** with **Quick food** |
 | A rare create, or a module's list | Top right of the tab's bar | Text button, no icon | **New habit**, **Exercises**, **Your foods** |
-| An action for one card or list | Right side of the card's header | Text button, no icon: `HeaderAddButton`, `HeaderEditButton` | **Add** (naps), **Quick food** (Eaten), **New exercise**, **Goals** |
+| An action for one card or list | Right side of the card's header | Text button, no icon: `HeaderAddButton`, `HeaderEditButton` | **Add** (naps), **New exercise**, **Goals** |
 | Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food**, **+ New exercise** |
 | Change one row of a list | The whole row | `ListTile` with `onTap` | a food entry, a nap |
 | Pick from a list (a chooser) | The whole row; changing the thing itself is on the next screen | `ListTile` with `onTap` | a food in "Add food" |

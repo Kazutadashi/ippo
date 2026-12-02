@@ -15,7 +15,7 @@ typedef WeekGridRow = ({String title, IconData icon, WeekRow row});
 const double _nameWidth = 84;
 
 /// The height of one row of marks.
-const double _rowHeight = 22;
+const double _rowHeight = 21;
 
 /// Seven days at a glance: the days across the top, and under them one
 /// row per module, named with its unit on the left ("Sleep (h)"), with

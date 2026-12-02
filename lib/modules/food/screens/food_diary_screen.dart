@@ -252,25 +252,32 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                   date: date,
                   isCompact: true,
                 ),
-                // The tab's one main action, just above what was eaten:
-                // the only filled button on the screen.
+                // Adding to the day, just above what was eaten: Quick food
+                // (a name and numbers) outlined, and Add food (from your
+                // foods), the usual one, filled; side by side, equal.
                 const SizedBox(height: Spacing.medium),
-                FilledButton.icon(
-                  onPressed: _addEntry,
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add food'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: _addQuickFood,
+                        icon: const Icon(Icons.bolt),
+                        label: const Text('Quick food'),
+                      ),
+                    ),
+                    const SizedBox(width: Spacing.small),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _addEntry,
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add food'),
+                      ),
+                    ),
+                  ],
                 ),
                 SectionCard(
                   children: [
-                    // Quick food (a name and numbers, without a food from
-                    // the list) is less usual: a text action on the list.
-                    CardHeader(
-                      title: 'Eaten',
-                      action: TextButton(
-                        onPressed: _addQuickFood,
-                        child: const Text('Quick food'),
-                      ),
-                    ),
+                    const CardHeader(title: 'Eaten'),
                     if (entries.isEmpty)
                       const NoteText('Nothing logged on this day.'),
                     // Tap a row to change it, or swipe it away to remove

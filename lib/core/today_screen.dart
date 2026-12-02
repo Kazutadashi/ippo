@@ -165,6 +165,19 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                       // New mountains each day, the same all day long.
                       seed: SkyHeader.seedFor(today()),
                     ),
+                    // How much of the day's goals is done: a thin bar along
+                    // the landscape's foot, where it fades into the page, so
+                    // it takes no room of its own. It opens the Day goals.
+                    Positioned(
+                      left: Spacing.screen,
+                      right: Spacing.screen,
+                      bottom: 0,
+                      child: DayGoalsBar(
+                        goals: goals,
+                        date: formatDate(day),
+                        onPressed: () => _openDayGoals(day),
+                      ),
+                    ),
                     Positioned(
                       top: topInset + 2,
                       left: Spacing.screen,
@@ -203,18 +216,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                   child: Column(
                     key: _belowLandscape,
                     children: [
-                      // How much of the day's goals is done, thin, right
-                      // under the landscape; it opens the Day goals.
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Spacing.screen,
-                        ),
-                        child: DayGoalsBar(
-                          goals: goals,
-                          date: formatDate(day),
-                          onPressed: () => _openDayGoals(day),
-                        ),
-                      ),
                       // The date and the day bar, on the page as on every tab.
                       SizedBox(
                         height: 48,
