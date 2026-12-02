@@ -126,20 +126,20 @@ the gear sit on its clear sky, and nothing else is drawn on it, so no
 button needs a dark backing to be read. Under it, on the page, the date
 ("Wednesday, 18 Nov") and the day bar sit in the same row as on every
 tab (`DayRow`; on a phone narrower than 400 the date is short: "Sat 21
-Nov"). Along the landscape's foot, where it fades into the page, a **thin
-bar** (`DayGoalsBar`, 4 high in a 32-high press area, taking no room
-of its own) shows how much of the
-day's goals is done: one segment per goal that counts that day (the
-calorie limit, every habit due, the exercise, steps, sleep; see
-`IppoModule.dayGoals`), each filled as far as that goal is along, so a
-glance shows what is still open. Pressing it opens **Day goals**: one
+Nov"). Along the landscape's foot, where it fades into the page, a small
+**goals card** (`DayGoalsBar`): one ring per goal that counts that day
+(the calorie limit, every habit due, the exercise, steps, sleep; see
+`IppoModule.dayGoals`), the goal's icon inside, filling as it gets
+done and solid once met; then "3 of 5" and a chevron, so it plainly
+opens something. With no goal set it says "Set day goals". Pressing it opens **Day goals**: one
 card per goal with how far along it is ("6,240 of 8,000", a check once
 met) and its fields, which save by themselves from today on. When
 every goal that counts is met, the day is **full** and the page itself
-changes, not the landscape: the segments join into one gold bar, every
+changes, not the landscape: the card turns pale gold and says "All
+done", every
 accent on the page turns gold and the cards get a thin gold edge
-(`fullDayTheme`). The first time a day becomes full, a glint runs
-along the bar and sparkles fly off it, once (not with reduced motion).
+(`fullDayTheme`). The first time a day becomes full, sparkles fly across the card, once
+(not with reduced motion).
 On a tall phone the landscape grows (up to 160 more) to take
 the room the page would leave empty, so Home ends at the tab bar; it
 is measured after layout. Then the **week grid**, and under it **one tile per module** in a grid,

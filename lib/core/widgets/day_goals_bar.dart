@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The thin bar at the top of Home: how much of the day's goals is done,
-/// and, once every one is met, a gold finish for the whole page.
+/// The goals card at the top of Home: how much of the day's goals is
+/// done, and, once every one is met, a gold finish for the whole page.
 library;
 
 import 'dart:math';
@@ -15,15 +15,15 @@ import 'section_card.dart';
 /// The gold of a full day: the bar, and the accent Home takes on.
 const Color fullDayGold = Color(0xFFE0A82E);
 
-/// A thin bar with one segment per goal that counts on the day (see
-/// [DayGoal]), each filled as far as that goal is along, so a glance
-/// shows what is still open. Pressing it calls [onPressed] (the Day
-/// goals screen).
+/// The day's goals as a small card on Home: one ring per goal that
+/// counts on the day (see [DayGoal]), its icon inside, filling as the
+/// goal gets done and turning solid once met; then how many are met and
+/// a chevron. Pressing it calls [onPressed] (the Day goals screen). With
+/// no goal set, it says "Set day goals".
 ///
-/// When every goal is met the segments join into one gold bar, and the
-/// first time that happens for a day, sparkles fly off it and a glint
-/// runs along it, once. With no goal counting, the bar is an empty
-/// track, still there to press.
+/// When every goal is met the card turns pale gold and says "All done",
+/// and the first time that happens for a day, sparkles fly across it,
+/// once.
 class DayGoalsBar extends StatefulWidget {
   /// Creates the bar.
   const DayGoalsBar({
@@ -45,12 +45,6 @@ class DayGoalsBar extends StatefulWidget {
   @override
   State<DayGoalsBar> createState() => _DayGoalsBarState();
 }
-
-/// How tall the bar is drawn: thin, as asked.
-const double _barHeight = 4;
-
-/// The room the bar can be pressed in, above and below it.
-const double _pressHeight = 32;
 
 /// How long the celebration takes.
 const Duration _celebration = Duration(milliseconds: 2200);
@@ -106,7 +100,8 @@ class _DayGoalsBarState extends State<DayGoalsBar>
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final counting = widget.goals.where((goal) => goal.counts).toList();
     final isFull = isFullDay(widget.goals);
     final met = counting.where((goal) => goal.isMet).length;
@@ -115,47 +110,73 @@ class _DayGoalsBarState extends State<DayGoalsBar>
         : isFull
         ? 'Day goals, all ${counting.length} met'
         : 'Day goals, $met of ${counting.length} met';
+    final textStyle = theme.textTheme.titleSmall?.copyWith(
+      color: isFull ? _deepGold : colors.onSurface,
+    );
     return Semantics(
       // Its own item for screen readers, not merged with the date below.
       container: true,
       button: true,
       label: label,
       excludeSemantics: true,
-      child: InkWell(
-        onTap: widget.onPressed,
-        child: SizedBox(
-          height: _pressHeight,
-          child: Row(
-            children: [
-              Expanded(
-                child: Center(
-                  child: AnimatedBuilder(
-                    animation: _controller,
-                    builder: (context, _) => CustomPaint(
-                      size: const Size(double.infinity, _barHeight),
-                      painter: _BarPainter(
-                        progress: [for (final goal in counting) goal.progress!],
-                        isFull: isFull,
-                        track: colors.surfaceContainerHighest,
-                        fill: colors.primary,
-                        celebration: _controller.isAnimating
-                            ? _controller.value
-                            : null,
+      // A small card, clearly a control: a ring per goal filling as it
+      // gets done, how many are met, and a chevron to open the goals.
+      child: Material(
+        color: isFull ? const Color(0xFFFFF4D8) : colors.surfaceContainer,
+        elevation: 2,
+        shadowColor: Colors.black26,
+        borderRadius: BorderRadius.circular(controlRadius + 4),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: widget.onPressed,
+          child: AnimatedBuilder(
+            animation: _controller,
+            builder: (context, child) => CustomPaint(
+              foregroundPainter: _SparklePainter(
+                celebration: _controller.isAnimating ? _controller.value : null,
+              ),
+              child: child,
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _cardHeight),
+              child: Padding(
+                padding: const EdgeInsets.only(left: Spacing.medium, right: 4),
+                child: Row(
+                  children: [
+                    if (counting.isEmpty)
+                      Expanded(child: Text('Set day goals', style: textStyle))
+                    else ...[
+                      // The rings shrink a little rather than push the
+                      // words off the card with very large text.
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Row(
+                              children: [
+                                for (final goal in counting) ...[
+                                  _GoalRing(goal: goal, isFull: isFull),
+                                  const SizedBox(width: Spacing.small),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
+                      Text(
+                        isFull ? 'All done' : '$met of ${counting.length}',
+                        style: textStyle,
+                      ),
+                    ],
+                    Icon(
+                      Icons.chevron_right,
+                      color: isFull ? _deepGold : colors.onSurfaceVariant,
                     ),
-                  ),
+                  ],
                 ),
               ),
-              // How many goals are met, in words, beside the bar.
-              const SizedBox(width: Spacing.small),
-              Text(
-                counting.isEmpty ? 'Day goals' : '$met of ${counting.length}',
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: isFull ? fullDayGold : colors.onSurfaceVariant,
-                  fontWeight: isFull ? FontWeight.w600 : null,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -163,105 +184,82 @@ class _DayGoalsBarState extends State<DayGoalsBar>
   }
 }
 
-/// Draws the bar: segments with small gaps, or one gold bar when full,
-/// with the celebration's sparkles and glint while it plays.
-class _BarPainter extends CustomPainter {
-  _BarPainter({
-    required this.progress,
-    required this.isFull,
-    required this.track,
-    required this.fill,
-    required this.celebration,
-  });
+/// The height of the goals card.
+const double _cardHeight = 44;
 
-  /// Each segment's progress, 0 to 1.
-  final List<double> progress;
+/// A deeper gold, readable as text and icons on the pale gold card.
+const Color _deepGold = Color(0xFF8A5A00);
 
+/// One goal: its icon in a ring that fills as the goal gets done, and a
+/// filled disc once it is met.
+class _GoalRing extends StatelessWidget {
+  const _GoalRing({required this.goal, required this.isFull});
+
+  final DayGoal goal;
   final bool isFull;
-  final Color track;
-  final Color fill;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final accent = isFull ? fullDayGold : colors.primary;
+    final isMet = goal.isMet;
+    return SizedBox.square(
+      dimension: 30,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (isMet)
+            Container(
+              decoration: BoxDecoration(color: accent, shape: BoxShape.circle),
+            )
+          else
+            CircularProgressIndicator(
+              value: goal.progress ?? 0,
+              strokeWidth: 2.5,
+              color: accent,
+              backgroundColor: colors.outlineVariant,
+            ),
+          IconTheme(
+            data: IconThemeData(
+              size: 16,
+              color: isMet ? Colors.white : colors.onSurfaceVariant,
+            ),
+            child: goal.icon,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The celebration: sparkles flying out of the card and fading, once.
+class _SparklePainter extends CustomPainter {
+  _SparklePainter({required this.celebration});
 
   /// How far the celebration is, 0 to 1, or null when it is not playing.
   final double? celebration;
 
-  /// The gap between segments.
-  static const double _gap = 3;
-
   @override
   void paint(Canvas canvas, Size size) {
-    final radius = Radius.circular(size.height / 2);
-    if (isFull) {
-      _paintGold(canvas, size, radius);
-      return;
-    }
-    // With nothing counting, one empty track.
-    final count = max(progress.length, 1);
-    final width = (size.width - _gap * (count - 1)) / count;
-    for (var index = 0; index < count; index++) {
-      final left = index * (width + _gap);
-      final whole = Rect.fromLTWH(left, 0, width, size.height);
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(whole, radius),
-        Paint()..color = track,
-      );
-      final part = index < progress.length ? progress[index] : 0.0;
-      if (part > 0) {
-        canvas.drawRRect(
-          RRect.fromRectAndRadius(
-            Rect.fromLTWH(left, 0, width * part, size.height),
-            radius,
-          ),
-          Paint()..color = fill,
-        );
-      }
-    }
-  }
-
-  /// The full bar: gold, a little lighter in the middle, with the
-  /// celebration on top while it plays.
-  void _paintGold(Canvas canvas, Size size, Radius radius) {
-    final rect = Offset.zero & size;
-    final gold = Paint()
-      ..shader = const LinearGradient(
-        colors: [
-          Color(0xFFC98A1B),
-          fullDayGold,
-          Color(0xFFF3CF6B),
-          fullDayGold,
-          Color(0xFFC98A1B),
-        ],
-      ).createShader(rect);
-    canvas.drawRRect(RRect.fromRectAndRadius(rect, radius), gold);
     final t = celebration;
     if (t == null) {
       return;
     }
-    // A glint running along the bar, left to right.
-    final glintX = size.width * Curves.easeInOut.transform(t);
-    final glint = Paint()
-      ..shader = RadialGradient(
-        colors: [Colors.white.withValues(alpha: 0.9), Colors.transparent],
-      ).createShader(Rect.fromCircle(center: Offset(glintX, 2), radius: 40));
-    canvas.save();
-    canvas.clipRRect(RRect.fromRectAndRadius(rect, radius));
-    canvas.drawRect(rect, glint);
-    canvas.restore();
-    // Sparkles flying off the bar, up and down, fading as they go. The
-    // same each time (a fixed seed), so the picture is steady.
+    // The same each time (a fixed seed), so the picture is steady.
     final random = Random(7);
     final fade = 1 - Curves.easeIn.transform(t);
     final travel = Curves.easeOut.transform(t);
     for (var index = 0; index < 34; index++) {
       final x = random.nextDouble() * size.width;
       final up = random.nextBool() ? -1 : 1;
-      final distance = 8 + random.nextDouble() * 26;
+      final distance = 8 + random.nextDouble() * 20;
       final start = random.nextDouble() * 0.3;
       if (t < start) {
         continue;
       }
       final center = Offset(
         x + (random.nextDouble() - 0.5) * 30 * travel,
-        size.height / 2 + up * distance * travel,
+        size.height / 2 + up * (size.height / 2 * travel + distance * travel),
       );
       _sparkle(
         canvas,
@@ -270,7 +268,7 @@ class _BarPainter extends CustomPainter {
         Color.lerp(
           fullDayGold,
           Colors.white,
-          random.nextDouble() * 0.6,
+          random.nextDouble() * 0.5,
         )!.withValues(alpha: fade),
       );
     }
@@ -293,16 +291,7 @@ class _BarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BarPainter old) =>
-      old.isFull != isFull ||
-      old.celebration != celebration ||
-      old.track != track ||
-      old.fill != fill ||
-      old.progress.length != progress.length ||
-      [
-        for (var index = 0; index < progress.length; index++)
-          old.progress[index] != progress[index],
-      ].any((changed) => changed);
+  bool shouldRepaint(_SparklePainter old) => old.celebration != celebration;
 }
 
 /// The theme of a full day: [base] with gold as its accent, so every
