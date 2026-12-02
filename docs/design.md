@@ -616,8 +616,9 @@ module's icon, so a glance says which tab a tile belongs to.
    color, never a hand-picked red.
 5. **Never color alone.** Red text also says what is wrong in words.
 6. **Colors users pick for their own things.** A habit can have its
-   own color, used only for its name and its ✓ marks, so habits are
-   easy to tell apart. Without one it uses the accent color. Such
+   own color, used only for a small dot before its name and its ✓
+   marks, so habits are easy to tell apart; the name itself is in the
+   ordinary text color, so it is always easy to read. Without one it uses the accent color. Such
    colors come from the same list as the accent colors, are picked
    with `ColorCircle`s, and keep their hue in light and dark mode, made
    only as much lighter or darker as it takes to read on the background

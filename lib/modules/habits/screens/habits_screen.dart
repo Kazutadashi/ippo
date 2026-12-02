@@ -280,18 +280,29 @@ class _HabitName extends StatelessWidget {
           width: double.infinity,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(10, 0, Spacing.tight, 0),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                habit.name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: habit.textColor(Theme.of(context)),
-                  fontWeight: FontWeight.w500,
-                  height: 1.15,
+            // The name in the text color, easy to read in any color;
+            // the habit's own color is the dot before it and its marks.
+            child: Row(
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: habit.displayColor(Theme.of(context)),
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              ),
+                const SizedBox(width: Spacing.small),
+                Expanded(
+                  child: Text(
+                    habit.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(fontWeight: FontWeight.w500, height: 1.15),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
