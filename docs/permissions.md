@@ -57,6 +57,14 @@ accent color so it can match the rest of the phone. This only reads a
 color value; it needs no permission. The code is in
 `android/app/src/main/kotlin/org/ippo/ippo/SystemColors.kt`.
 
+**Opening links.** A web link written in an exercise's description
+can be pressed to open it. Ippo does not load the page: it hands the
+link to your browser with Android's standard "view" request, and the
+browser goes online. Only `http` and `https` links are passed on. This
+needs no permission, and Ippo still has no network access. The code is
+in `android/app/src/main/kotlin/org/ippo/ippo/LinkOpener.kt` (and, on
+Linux, `xdg-open` in `lib/core/links.dart`).
+
 The main manifest (`android/app/src/main/AndroidManifest.xml`) has a
 `<queries>` entry for the `PROCESS_TEXT` action. Flutter adds this by
 default. It lets the app see which installed apps can act on selected

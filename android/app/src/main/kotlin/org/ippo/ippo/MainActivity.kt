@@ -11,8 +11,9 @@ import io.flutter.plugin.common.MethodChannel
  * The app's single Android screen. Flutter draws everything inside it.
  *
  * Its only extra job is connecting [StorageBridge] (files),
- * [SystemColors] (the phone's accent color) and [SystemTimeZone] (the
- * name of the phone's time zone) to the Dart code.
+ * [SystemColors] (the phone's accent color), [SystemTimeZone] (the
+ * name of the phone's time zone) and [LinkOpener] (handing a link to
+ * the browser) to the Dart code.
  */
 class MainActivity : FlutterActivity() {
 
@@ -28,6 +29,8 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler(SystemColors(this))
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SystemTimeZone.CHANNEL_NAME)
             .setMethodCallHandler(SystemTimeZone())
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, LinkOpener.CHANNEL_NAME)
+            .setMethodCallHandler(LinkOpener(this))
     }
 
     // The folder picker reports back here. We use this older API because

@@ -59,7 +59,16 @@ List<DemoEvent> exerciseDemoEvents(DemoPlan plan) {
       plan.at(plan.firstDay, 7 + index / 60),
       exerciseModuleName,
       'exercise_created',
-      {'name': exercise.name, 'measured_in': exercise.measuredIn},
+      {
+        'name': exercise.name,
+        'measured_in': exercise.measuredIn,
+        // Notes with links, as people keep them: how it is done.
+        if (exercise.name == 'Pike push-up')
+          'description':
+              'Hips high, head between the arms. Progressions: '
+              'https://example.com/pike-push-up and a video: '
+              'https://example.org/videos/pike-push-up-form',
+      },
     );
     ids[exercise.name] = created.id;
     events.add(created);

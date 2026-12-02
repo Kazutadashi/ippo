@@ -7,6 +7,7 @@ library;
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/links.dart';
 import '../../../core/dates.dart';
 import '../../../core/widgets/follows_today.dart';
 import '../../../core/widgets/section_card.dart';
@@ -184,6 +185,8 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final goal = log.goalOn(exercise.id, date);
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
+    final details = textTheme.bodySmall?.copyWith(color: muted);
+    final linkCount = findLinks(exercise.description ?? '').length;
     return Column(
       // A key per exercise and day, so typed numbers stay with the right
       // exercise and a new day starts clean.
@@ -209,33 +212,52 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                 ),
                 child: Row(
                   children: [
-                    // The name, then the goal (or the unit) right after it.
+                    // The name on its own line (two if it is long, never
+                    // cut short), and under it, small and gray, the goal
+                    // (or the unit) and how many links its notes hold.
                     Expanded(
-                      child: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
                               exercise.name,
                               style: textTheme.titleMedium,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          const SizedBox(width: Spacing.small),
-                          // With large text the goal gives way first.
-                          Flexible(
-                            child: Text(
-                              sameUnit
-                                  ? goal.describe()
-                                  : (exercise.measuredIn == MeasuredIn.reps
-                                        ? 'reps'
-                                        : 'seconds'),
-                              style: textTheme.bodyMedium?.copyWith(
-                                color: muted,
-                              ),
-                              overflow: TextOverflow.ellipsis,
+                            const SizedBox(height: 2),
+                            Wrap(
+                              spacing: Spacing.medium,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text(
+                                  sameUnit
+                                      ? goal.describe()
+                                      : (exercise.measuredIn == MeasuredIn.reps
+                                            ? 'reps'
+                                            : 'seconds'),
+                                  style: details,
+                                ),
+                                if (linkCount > 0)
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.link, size: 16, color: muted),
+                                      const SizedBox(width: 2),
+                                      Text(
+                                        linkCount == 1
+                                            ? '1 link'
+                                            : '$linkCount links',
+                                        style: details,
+                                      ),
+                                    ],
+                                  ),
+                              ],
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     Tooltip(

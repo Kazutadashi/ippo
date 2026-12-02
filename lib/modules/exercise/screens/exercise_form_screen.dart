@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/links.dart';
 import '../../../core/theme.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
@@ -218,6 +219,13 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
               maxLines: 5,
               decoration: const InputDecoration(labelText: 'Description'),
             ),
+            // Every link in the description, as a row that opens it in
+            // the browser: a video or a guide on how it is done.
+            ListenableBuilder(
+              listenable: _descriptionField,
+              builder: (context, _) =>
+                  _LinkList(links: findLinks(_descriptionField.text)),
+            ),
             const SizedBox(height: Spacing.screen),
             const FieldLabel('Unit'),
             SegmentedButton<MeasuredIn>(
@@ -382,3 +390,48 @@ final ButtonStyle _squareButton = IconButton.styleFrom(
     borderRadius: BorderRadius.circular(controlRadius),
   ),
 );
+
+/// The links found in the description, one row each: an icon, the link
+/// in short, and a press opens it in the browser.
+class _LinkList extends StatelessWidget {
+  const _LinkList({required this.links});
+
+  final List<String> links;
+
+  Future<void> _open(BuildContext context, String link) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await openLink(link)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not open the link.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (links.isEmpty) {
+      return const SizedBox();
+    }
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: Spacing.small),
+      child: Column(
+        children: [
+          for (final link in links)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              visualDensity: VisualDensity.compact,
+              leading: Icon(Icons.open_in_new, color: colors.primary),
+              title: Text(
+                describeLink(link),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.primary),
+              ),
+              onTap: () => _open(context, link),
+            ),
+        ],
+      ),
+    );
+  }
+}

@@ -326,6 +326,42 @@ void main() {
     expect(find.text('Delete exercise'), findsOneWidget);
   });
 
+  testWidgets('a long name is not cut short, and links are counted', (
+    tester,
+  ) async {
+    const name = 'Single-leg Romanian deadlift with a pause';
+    await setUpExercises(tester, [name]);
+    await tester.runAsync(() async {
+      final exercise = currentLog().activeExercises.single;
+      await ExerciseActions(appState).changeExercise(
+        exercise,
+        name: exercise.name,
+        measuredIn: exercise.measuredIn,
+        description:
+            'Form: https://example.com/guide and https://example.org/video',
+      );
+    });
+    await tester.pumpAndSettle();
+    await showOthers(tester);
+    final text = tester.widget<Text>(find.text(name));
+    expect(text.maxLines, 2);
+    expect(find.text('2 links'), findsOneWidget);
+  });
+
+  testWidgets('the form lists the description\'s links', (tester) async {
+    await setUpExercises(
+      tester,
+      [],
+      screen: (_) => ExerciseFormScreen(appState: appState),
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Description'),
+      'Watch https://example.com/how-to first.',
+    );
+    await tester.pump();
+    expect(find.text('example.com/how-to'), findsOneWidget);
+  });
+
   group('builder', () {
     testWidgets('a new exercise with its goal, all on one screen', (
       tester,
