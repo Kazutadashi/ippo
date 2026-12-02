@@ -91,7 +91,12 @@ void main() {
   testWidgets('tapping a Home tile opens its tab', (tester) async {
     await startApp(tester);
 
-    await tester.tap(find.text('SLEEP'));
+    await tester.tap(
+      find.descendant(
+        of: find.byType(HomeTileCard),
+        matching: find.text('Sleep'),
+      ),
+    );
     await tester.pumpAndSettle();
 
     final bar = tester.widget<NavigationBar>(find.byType(NavigationBar));
@@ -169,7 +174,13 @@ void main() {
     // The Food tile shows today's total so far and the week grid a row
     // for food. Lately is not shown: it leaves out today, which is not
     // over, so with only today logged it has nothing to say yet.
-    expect(find.text('FOOD'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(HomeTileCard),
+        matching: find.text('Food'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('80 kcal'), findsOneWidget);
     expect(find.text('so far'), findsOneWidget);
     expect(find.byType(WeekGrid), findsOneWidget);

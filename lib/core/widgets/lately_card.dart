@@ -41,10 +41,7 @@ class LatelyCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final muted = colors.onSurfaceVariant;
-    final heading = theme.textTheme.labelSmall?.copyWith(
-      color: muted,
-      letterSpacing: 0.8,
-    );
+    final heading = theme.textTheme.labelMedium?.copyWith(color: muted);
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -62,11 +59,11 @@ class LatelyCard extends StatelessWidget {
               children: [
                 Icon(Icons.insights, size: 14, color: colors.primary),
                 const SizedBox(width: 6),
-                Expanded(child: Text('LATELY', style: heading)),
+                Expanded(child: Text('Lately', style: heading)),
                 SizedBox(
                   width: _valueWidth,
                   child: Text(
-                    'LAST 7 DAYS',
+                    'Last 7 days',
                     textAlign: TextAlign.end,
                     style: heading,
                   ),
@@ -74,7 +71,7 @@ class LatelyCard extends StatelessWidget {
                 SizedBox(
                   width: _valueWidth,
                   child: Text(
-                    'USUAL',
+                    'Usual',
                     textAlign: TextAlign.end,
                     style: heading,
                   ),

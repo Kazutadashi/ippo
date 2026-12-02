@@ -156,11 +156,8 @@ class HomeTileCard extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        title.toUpperCase(),
-                        style: textTheme.labelSmall?.copyWith(
-                          color: muted,
-                          letterSpacing: 0.8,
-                        ),
+                        title,
+                        style: textTheme.labelMedium?.copyWith(color: muted),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),

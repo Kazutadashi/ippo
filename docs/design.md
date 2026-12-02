@@ -509,13 +509,19 @@ Text styles (from the theme's text styles):
 | Home greeting | `headlineSmall` |
 | Home tile values | `headlineSmall` digits, `labelLarge` gray units and note (set by `HomeTileCard` with `ValueText`) |
 | Home tile lines | `bodySmall`, gray; labels above numbers `labelSmall`, gray |
-| Home tile titles | `labelSmall` capitals, gray (set by `HomeTileCard`) |
+| Home tile titles | `labelMedium`, sentence case, gray (set by `HomeTileCard`) |
 | Home date | `titleMedium`, gray (`onSurfaceVariant`) |
 | Card titles | `titleMedium` (set by `CardHeader`) |
 | Information values | `titleMedium` (set by `InfoValue`) |
 | Information labels | `labelMedium`, gray (set by `InfoValue`) |
 | Notes | `bodyMedium`, gray (set by `NoteText`) |
 | Small print (device id) | `bodySmall`, gray (`InfoText` with `isSmallPrint`) |
+
+Weights make the hierarchy (`_withTypeScale` in `theme.dart`): big
+numbers and every title are semibold (600), body text regular, small
+labels medium. **No text in capitals**: labels and headings are
+sentence case. Numbers of a thousand or more always have a separator
+(`formatThousands`), in tiles, rows and the week grid alike.
 
 Every style uses digits of equal width (set once in `buildTheme`), so
 numbers line up in columns and values that change do not shift.

@@ -81,11 +81,8 @@ class WeekGrid extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'LAST 7 DAYS',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: muted,
-                      letterSpacing: 0.8,
-                    ),
+                    'Last 7 days',
+                    style: theme.textTheme.labelMedium?.copyWith(color: muted),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

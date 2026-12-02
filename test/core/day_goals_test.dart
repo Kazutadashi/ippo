@@ -15,6 +15,7 @@ import 'package:ippo/core/day_goal.dart';
 import 'package:ippo/core/day_goals_screen.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/core/widgets/day_goals_bar.dart';
+import 'package:ippo/core/widgets/info_tile.dart';
 import 'package:ippo/main.dart';
 import 'package:ippo/modules/body/body_actions.dart';
 import 'package:ippo/modules/exercise/day_goals.dart';
@@ -318,8 +319,14 @@ void main() {
     }
 
     /// The accent of the tiles on Home.
-    Color homeAccent(WidgetTester tester) =>
-        Theme.of(tester.element(find.text('HABITS'))).colorScheme.primary;
+    Color homeAccent(WidgetTester tester) => Theme.of(
+      tester.element(
+        find.descendant(
+          of: find.byType(HomeTileCard),
+          matching: find.text('Habits'),
+        ),
+      ),
+    ).colorScheme.primary;
 
     testWidgets('turns gold once every goal is met', (tester) async {
       final semantics = tester.ensureSemantics();

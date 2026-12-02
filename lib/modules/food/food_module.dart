@@ -131,7 +131,7 @@ class FoodModule extends IppoModule {
         if (diary.entriesOn(formatDate(column)).isEmpty)
           null
         else
-          '${diary.totalOn(formatDate(column)).energyKcal.round()}',
+          formatThousands(diary.totalOn(formatDate(column)).energyKcal.round()),
     ];
     return [
       WeekRow(

@@ -291,7 +291,9 @@ ThemeData buildTheme(
       scrolledUnderElevation: 0,
     ),
   );
-  return theme.copyWith(textTheme: _withTabularDigits(theme.textTheme));
+  return theme.copyWith(
+    textTheme: _withTabularDigits(_withTypeScale(theme.textTheme)),
+  );
 }
 
 /// The night surfaces of dark mode: page, then the card levels from
@@ -315,6 +317,29 @@ const List<Color> _trueBlackSurfaces = [
   Color(0xFF1C1C1C),
   Color(0xFF242424),
 ];
+
+/// The app's type scale: Material's sizes, with weights that make a
+/// hierarchy. Big numbers and titles are semibold (600), so the eye
+/// finds them first; body text stays regular; small labels medium.
+///
+/// | Role | Style | Size / weight |
+/// | --- | --- | --- |
+/// | Big number (Home tiles, the day's total) | `headlineSmall` | 26 / 600 |
+/// | Screen title | `titleLarge` | 22 / 600 |
+/// | Section and card title | `titleMedium` | 16 / 600 |
+/// | Value in a row | `titleSmall` | 14 / 600 |
+/// | Body | `bodyMedium` | 14 / 400 |
+/// | Label, caption | `labelMedium` | 12 / 500 |
+TextTheme _withTypeScale(TextTheme textTheme) {
+  TextStyle? semibold(TextStyle? style) =>
+      style?.copyWith(fontWeight: FontWeight.w600);
+  return textTheme.copyWith(
+    headlineSmall: semibold(textTheme.headlineSmall)?.copyWith(fontSize: 26),
+    titleLarge: semibold(textTheme.titleLarge),
+    titleMedium: semibold(textTheme.titleMedium),
+    titleSmall: semibold(textTheme.titleSmall),
+  );
+}
 
 /// Gives every text style digits of equal width, so numbers line up in
 /// columns and a value that changes ("25 min ago") does not shift
