@@ -493,10 +493,11 @@ only open another screen.
   on a day without), with every other exercise waiting in "Other
   exercises" behind "Show 4" (any with sets that day stays in view, so
   nothing logged is ever hidden). Another day's exercises never show
-  by themselves.. Each exercise is a row: its name on its own line (two if long,
-  never cut short), under it in gray its goal or unit and how many
-  links its description holds, a chevron (the row opens the exercise,
-  whose screen lists those links, each opening in the browser), then one outlined field per
+  by themselves.. Each exercise is a row: its name (two lines if long, never cut
+  short), at the right in gray its goal or unit, a link icon when its
+  description holds links, and a chevron (the row opens the exercise,
+  whose screen lists those links, each opening in the browser); under
+  it, then one outlined field per
   set (firm outline and bold digits once saved, faint when empty) and a
   square +. Hairlines separate exercises.
 - A **builder and a tracker** are kept apart where a thing has a plan.

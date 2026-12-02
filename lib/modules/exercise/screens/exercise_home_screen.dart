@@ -185,7 +185,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final goal = log.goalOn(exercise.id, date);
     final sameUnit = goal != null && goal.measuredIn == exercise.measuredIn;
-    final details = textTheme.bodySmall?.copyWith(color: muted);
+    final details = textTheme.bodyMedium?.copyWith(color: muted);
     final linkCount = findLinks(exercise.description ?? '').length;
     return Column(
       // A key per exercise and day, so typed numbers stay with the right
@@ -196,7 +196,7 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
         // A hairline between exercises, so each reads as one row.
         if (!isFirst) const Divider(height: Spacing.medium),
         Padding(
-          padding: const EdgeInsets.only(bottom: 4),
+          padding: const EdgeInsets.only(bottom: 2),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -212,58 +212,50 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                 ),
                 child: Row(
                   children: [
-                    // The name on its own line (two if it is long, never
-                    // cut short), and under it, small and gray, the goal
-                    // (or the unit) and how many links its notes hold.
+                    // The name, two lines if it is long (never cut
+                    // short); at the right, small and gray, the goal (or
+                    // the unit), and a link icon if its notes have links.
                     Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              exercise.name,
-                              style: textTheme.titleMedium,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            const SizedBox(height: 2),
-                            Wrap(
-                              spacing: Spacing.medium,
-                              crossAxisAlignment: WrapCrossAlignment.center,
-                              children: [
-                                Text(
-                                  sameUnit
-                                      ? goal.describe()
-                                      : (exercise.measuredIn == MeasuredIn.reps
-                                            ? 'reps'
-                                            : 'seconds'),
-                                  style: details,
-                                ),
-                                if (linkCount > 0)
-                                  Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(Icons.link, size: 16, color: muted),
-                                      const SizedBox(width: 2),
-                                      Text(
-                                        linkCount == 1
-                                            ? '1 link'
-                                            : '$linkCount links',
-                                        style: details,
-                                      ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ],
-                        ),
+                      child: Text(
+                        exercise.name,
+                        style: textTheme.titleMedium,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    const SizedBox(width: Spacing.small),
+                    // At most about half the row, so with very large text
+                    // the goal gives way rather than run off the card.
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: MediaQuery.sizeOf(context).width * 0.4,
+                      ),
+                      child: Text(
+                        sameUnit
+                            ? goal.describe()
+                            : (exercise.measuredIn == MeasuredIn.reps
+                                  ? 'reps'
+                                  : 'seconds'),
+                        style: details,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (linkCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.only(left: Spacing.tight),
+                        child: Icon(
+                          Icons.link,
+                          size: 18,
+                          color: muted,
+                          semanticLabel: linkCount == 1
+                              ? '1 link'
+                              : '$linkCount links',
+                        ),
+                      ),
                     Tooltip(
                       message: 'Edit ${exercise.name}',
                       child: SizedBox(
-                        width: 48,
+                        width: 32,
                         height: 48,
                         child: Icon(Icons.chevron_right, color: muted),
                       ),

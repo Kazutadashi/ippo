@@ -345,7 +345,7 @@ void main() {
     await showOthers(tester);
     final text = tester.widget<Text>(find.text(name));
     expect(text.maxLines, 2);
-    expect(find.text('2 links'), findsOneWidget);
+    expect(find.byIcon(Icons.link), findsOneWidget);
   });
 
   testWidgets('the form lists the description\'s links', (tester) async {
@@ -373,7 +373,13 @@ void main() {
       );
 
       // Everything is there from the start.
-      for (final label in ['Name', 'Description', 'Unit', 'Sets', 'Reps per set']) {
+      for (final label in [
+        'Name',
+        'Description',
+        'Unit',
+        'Sets',
+        'Reps per set',
+      ]) {
         expect(find.text(label), findsOneWidget);
       }
       expect(find.text('Mon'), findsOneWidget);

@@ -359,12 +359,12 @@ class _SetFieldsState extends State<SetFields> {
     final sets = widget.sets;
     final total = sets.length + _emptyCount;
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 6,
+      runSpacing: 6,
       children: [
         for (var index = 0; index < total; index++)
           SizedBox(
-            width: 64,
+            width: _boxWidth,
             child: CommitField(
               // By position, so the focus stays put when a set is saved
               // and its field turns from empty to filled.
@@ -412,8 +412,8 @@ class _SetFieldsState extends State<SetFields> {
             ),
           ),
         SizedBox(
-          width: 48,
-          height: 48,
+          width: _boxHeight,
+          height: _boxHeight,
           child: _isDeletable(total)
               // While a set is being edited, a bin to delete it. Part of
               // the field's tap region, so pressing it does not first
@@ -449,3 +449,10 @@ final ButtonStyle _squareButton = IconButton.styleFrom(
     borderRadius: BorderRadius.circular(controlRadius),
   ),
 );
+
+/// The width of a set's field: room for three digits, compact.
+const double _boxWidth = 56;
+
+/// The height of a set's field, and the size of the + beside it: the
+/// smallest a tap target may be.
+const double _boxHeight = 48;
