@@ -182,6 +182,15 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                     '${diary.invalidCount} foods or entries in the data '
                     'could not be read and are not shown.',
                   ),
+                // The day's weight first, at the top: typed in each
+                // morning, before anything is eaten.
+                WeightCard(
+                  key: ValueKey('weight $date'),
+                  appState: widget.appState,
+                  log: body,
+                  date: date,
+                  isCompact: true,
+                ),
                 SectionCard(
                   children: [
                     CardHeader(
@@ -242,15 +251,6 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                       ),
                     ],
                   ],
-                ),
-                // The day's weight, typed in right here: the Food tab is
-                // opened every day, so the weight is not forgotten.
-                WeightCard(
-                  key: ValueKey('weight $date'),
-                  appState: widget.appState,
-                  log: body,
-                  date: date,
-                  isCompact: true,
                 ),
                 // Adding to the day, just above what was eaten: Quick food
                 // (a name and numbers) outlined, and Add food (from your

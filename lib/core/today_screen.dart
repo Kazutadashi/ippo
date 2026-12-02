@@ -166,9 +166,11 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                     // How much of the day's goals is done: a thin bar along
                     // the landscape's foot, where it fades into the page, so
                     // it takes no room of its own. It opens the Day goals.
+                    // The same side margins as the table and tiles under
+                    // it, so their edges line up.
                     Positioned(
-                      left: Spacing.screen,
-                      right: Spacing.screen,
+                      left: _pageMargin,
+                      right: _pageMargin,
                       bottom: 0,
                       child: DayGoalsBar(
                         goals: goals,
@@ -240,7 +242,7 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                     key: _belowLandscape,
                     children: [
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                        padding: const EdgeInsets.all(_pageMargin),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
@@ -270,6 +272,10 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
     );
   }
 }
+
+/// The side margin of everything under the landscape and of the goals
+/// card on it, so their edges line up.
+const double _pageMargin = 12;
 
 /// How tall the landscape is under the status bar: room for the greeting
 /// and the date on its sky, and the mountains and the goals card below.
