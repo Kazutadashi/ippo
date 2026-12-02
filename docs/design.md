@@ -162,7 +162,9 @@ row with its unit), and nothing is shown just because it can
 be. A number that needs explaining, or that does not help decide
 anything today, does not belong on Home.
 
-- **The week grid** ("Last 7 days", `WeekGrid`): the days across the
+- **The week grid** ("Last 7 days", `WeekGrid`): a table on the page,
+  not in a card, under a semibold "Last 7 days" with a text **Charts**
+  action at the right. The days across the
   top, the day shown in the accent color with a soft column behind
   it, and one row per module, named with
   its unit on the left ("Habits (%)", "Food (kcal)", "Exercises",
@@ -180,8 +182,8 @@ anything today, does not belong on Home.
      done", "1267 kcal of 2000", "6,390 steps", "7 h 8 min slept";
   3. **one mark**, in a row of fixed height: one dot per habit in its
      own color; protein, carbs and fat with bars against their daily
-     amounts (red past them); a badge for the day's workout ("4
-     exercises today" or "Rest day"); last night as one bar from
+     amounts (red past them); one thin bar of the planned sets done (or
+     "Nothing planned"); last night as one bar from
      bedtime to waking up. With nothing logged, a short note takes its
      place, saying exactly what is missing ("Bedtime not logged");
   4. **one or two rows** (`TileRow`): a gray label at the left and its

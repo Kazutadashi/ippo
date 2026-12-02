@@ -69,7 +69,8 @@ class ExerciseModule extends IppoModule {
       return HomeTile(
         value: '$doneOfPlan of $plannedSets',
         valueNote: 'sets',
-        mark: DayProgressBar(items: progress),
+        // One plain bar: the planned sets done so far.
+        mark: _PlanBar(done: doneOfPlan, planned: plannedSets),
         rows: [
           TileRow('Exercises done', '${complete.length} of ${planned.length}'),
           stepsRow,
@@ -81,7 +82,7 @@ class ExerciseModule extends IppoModule {
       return HomeTile(
         value: '$setsToday',
         valueNote: setsToday == 1 ? 'set' : 'sets',
-        mark: DayProgressBar(items: progress),
+        note: 'Nothing planned',
         rows: [TileRow('Exercises done', '$exercisesDone'), stepsRow],
       );
     }
@@ -321,67 +322,26 @@ List<ExerciseProgress> dayProgress(ExerciseLog log, DateTime day) {
   return [...planned, ...unplanned];
 }
 
-/// The day's sets as one bar: a segment per set, grouped by exercise,
-/// with a wider gap between exercises. A planned set is an empty segment
-/// until a set is logged; sets beyond the plan (or without one) are
-/// filled segments. So the bar shows at a glance how much of the plan is
-/// done, and which exercise is still open, without any names to cut off.
-class DayProgressBar extends StatelessWidget {
-  /// Creates the bar.
-  const DayProgressBar({super.key, required this.items});
+/// The planned sets done so far, as one thin bar, the same as the other
+/// tiles' bars.
+class _PlanBar extends StatelessWidget {
+  const _PlanBar({required this.done, required this.planned});
 
-  /// The exercises, in order.
-  final List<ExerciseProgress> items;
+  final int done;
+  final int planned;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final label = [
-      for (final item in items)
-        item.planned > 0
-            ? '${item.name}: ${item.done} of ${item.planned} sets'
-            : '${item.name}: ${item.done} '
-                  '${item.done == 1 ? 'set' : 'sets'}',
-    ].join(', ');
     return Semantics(
-      label: label,
-      child: ExcludeSemantics(
-        child: SizedBox(
-          height: 12,
-          child: Row(
-            // Stretched, so each segment fills the bar's height.
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final (index, item) in items.indexed) ...[
-                if (index > 0) const SizedBox(width: 8),
-                Expanded(
-                  flex: math.max(item.planned, item.done),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (
-                        var set = 0;
-                        set < math.max(item.planned, item.done);
-                        set++
-                      ) ...[
-                        if (set > 0) const SizedBox(width: 2),
-                        Expanded(
-                          child: DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: set < item.done
-                                  ? colors.primary
-                                  : colors.primary.withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(3),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
+      label: '$done of $planned planned sets done',
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(3),
+        child: LinearProgressIndicator(
+          value: planned == 0 ? 0 : (done / planned).clamp(0, 1).toDouble(),
+          minHeight: 6,
+          color: colors.primary,
+          backgroundColor: colors.primary.withValues(alpha: 0.15),
         ),
       ),
     );

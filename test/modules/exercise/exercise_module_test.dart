@@ -560,7 +560,7 @@ void main() {
     await actions.saveSteps(date: '2026-11-18', steps: 10500, existing: null);
     expect(
       describeTile(module.homeTile(appState, day, now)),
-      '2 sets | Exercises done 2, Steps 10,500',
+      '2 sets | Nothing planned, Exercises done 2, Steps 10,500',
     );
 
     // Push-ups planned on Wednesdays, 3 × 20: one of three sets done.

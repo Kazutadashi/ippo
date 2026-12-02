@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../day_goal.dart';
 import '../theme.dart';
+import 'section_card.dart';
 
 /// The gold of a full day: the bar, and the accent Home takes on.
 const Color fullDayGold = Color(0xFFE0A82E);
@@ -49,7 +50,7 @@ class DayGoalsBar extends StatefulWidget {
 const double _barHeight = 4;
 
 /// The room the bar can be pressed in, above and below it.
-const double _pressHeight = 24;
+const double _pressHeight = 32;
 
 /// How long the celebration takes.
 const Duration _celebration = Duration(milliseconds: 2200);
@@ -124,22 +125,37 @@ class _DayGoalsBarState extends State<DayGoalsBar>
         onTap: widget.onPressed,
         child: SizedBox(
           height: _pressHeight,
-          child: Center(
-            child: AnimatedBuilder(
-              animation: _controller,
-              builder: (context, _) => CustomPaint(
-                size: const Size(double.infinity, _barHeight),
-                painter: _BarPainter(
-                  progress: [for (final goal in counting) goal.progress!],
-                  isFull: isFull,
-                  track: colors.surfaceContainerHighest,
-                  fill: colors.primary,
-                  celebration: _controller.isAnimating
-                      ? _controller.value
-                      : null,
+          child: Row(
+            children: [
+              Expanded(
+                child: Center(
+                  child: AnimatedBuilder(
+                    animation: _controller,
+                    builder: (context, _) => CustomPaint(
+                      size: const Size(double.infinity, _barHeight),
+                      painter: _BarPainter(
+                        progress: [for (final goal in counting) goal.progress!],
+                        isFull: isFull,
+                        track: colors.surfaceContainerHighest,
+                        fill: colors.primary,
+                        celebration: _controller.isAnimating
+                            ? _controller.value
+                            : null,
+                      ),
+                    ),
+                  ),
                 ),
               ),
-            ),
+              // How many goals are met, in words, beside the bar.
+              const SizedBox(width: Spacing.small),
+              Text(
+                counting.isEmpty ? 'Day goals' : '$met of ${counting.length}',
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: isFull ? fullDayGold : colors.onSurfaceVariant,
+                  fontWeight: isFull ? FontWeight.w600 : null,
+                ),
+              ),
+            ],
           ),
         ),
       ),

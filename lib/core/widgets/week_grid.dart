@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../dates.dart';
 import '../module.dart';
-import 'info_tile.dart';
 
 /// One labeled row of the grid.
 typedef WeekGridRow = ({String title, IconData icon, WeekRow row});
@@ -60,121 +59,106 @@ class WeekGrid extends StatelessWidget {
     final days = weekEndingOn(end);
     // The column of the day shown (the last one if it is not among them).
     final shownIndex = days.contains(day) ? days.indexOf(day) : days.length - 1;
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(
-          tilePadding,
-          // The Charts link's row is 48 high for its tap area, so it
-          // starts at the top: its text then sits where a header's does.
-          onOpenCharts == null ? 10 : 0,
-          tilePadding,
-          tilePadding,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // The same header as a tile.
-            Row(
+    // On the page, not in a card: a table reads best on a plain surface,
+    // and the cards below are kept for one module each.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // A section title, with Charts as its text action, like a
+          // card header's.
+          SizedBox(
+            height: 40,
+            child: Row(
               children: [
-                Icon(Icons.date_range, size: 14, color: colors.primary),
-                const SizedBox(width: 6),
                 Expanded(
                   child: Text(
                     'Last 7 days',
-                    style: theme.textTheme.labelMedium?.copyWith(color: muted),
+                    style: theme.textTheme.titleSmall,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                // A real button, so the charts are hard to miss, but sized
-                // to the header: a small tonal pill on the header's line.
-                // Its tap area is still 48 high.
                 if (onOpenCharts != null)
-                  FilledButton.tonalIcon(
+                  TextButton(
                     onPressed: onOpenCharts,
-                    style: FilledButton.styleFrom(
-                      visualDensity: VisualDensity.compact,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      textStyle: theme.textTheme.labelLarge,
-                    ),
-                    icon: const Icon(Icons.bar_chart, size: 18),
-                    label: const Text('Charts'),
+                    child: const Text('Charts'),
                   ),
               ],
             ),
-            if (onOpenCharts == null) const SizedBox(height: 6),
-            // The day shown has a soft column behind it, top to bottom,
-            // as on the Habits grid, so it is easy to find.
-            LayoutBuilder(
-              builder: (context, constraints) {
-                final columnWidth = (constraints.maxWidth - _nameWidth) / 7;
-                return Stack(
-                  children: [
+          ),
+          if (onOpenCharts == null) const SizedBox(height: 6),
+          // The day shown has a soft column behind it, top to bottom,
+          // as on the Habits grid, so it is easy to find.
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columnWidth = (constraints.maxWidth - _nameWidth) / 7;
+              return Stack(
+                children: [
+                  Positioned(
+                    top: 0,
+                    bottom: 0,
+                    left: _nameWidth + shownIndex * columnWidth,
+                    width: columnWidth,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: colors.primary.withValues(alpha: 0.10),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // The days, over their columns.
+                      Row(
+                        children: [
+                          const SizedBox(width: _nameWidth),
+                          for (final column in days)
+                            Expanded(
+                              child: Text(
+                                letters[column.weekday - 1],
+                                textAlign: TextAlign.center,
+                                style: column == day
+                                    // The day shown stands out.
+                                    ? theme.textTheme.labelMedium?.copyWith(
+                                        color: colors.primary,
+                                        fontWeight: FontWeight.bold,
+                                      )
+                                    : theme.textTheme.labelMedium?.copyWith(
+                                        color: muted,
+                                      ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      for (final row in rows) _row(context, row, shownIndex),
+                    ],
+                  ),
+                  // Each day's column, top to bottom, is a button that
+                  // shows that day, as the day bar's arrows do.
+                  for (var index = 0; index < days.length; index++)
                     Positioned(
                       top: 0,
                       bottom: 0,
-                      left: _nameWidth + shownIndex * columnWidth,
+                      left: _nameWidth + index * columnWidth,
                       width: columnWidth,
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: colors.primary.withValues(alpha: 0.10),
+                      child: Semantics(
+                        button: true,
+                        label: 'Show ${formatShortDate(days[index])}',
+                        child: InkWell(
                           borderRadius: BorderRadius.circular(8),
+                          onTap: () => onDaySelected(days[index]),
                         ),
                       ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        // The days, over their columns.
-                        Row(
-                          children: [
-                            const SizedBox(width: _nameWidth),
-                            for (final column in days)
-                              Expanded(
-                                child: Text(
-                                  letters[column.weekday - 1],
-                                  textAlign: TextAlign.center,
-                                  style: column == day
-                                      // The day shown stands out.
-                                      ? theme.textTheme.labelMedium?.copyWith(
-                                          color: colors.primary,
-                                          fontWeight: FontWeight.bold,
-                                        )
-                                      : theme.textTheme.labelMedium?.copyWith(
-                                          color: muted,
-                                        ),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        for (final row in rows) _row(context, row, shownIndex),
-                      ],
-                    ),
-                    // Each day's column, top to bottom, is a button that
-                    // shows that day, as the day bar's arrows do.
-                    for (var index = 0; index < days.length; index++)
-                      Positioned(
-                        top: 0,
-                        bottom: 0,
-                        left: _nameWidth + index * columnWidth,
-                        width: columnWidth,
-                        child: Semantics(
-                          button: true,
-                          label: 'Show ${formatShortDate(days[index])}',
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(8),
-                            onTap: () => onDaySelected(days[index]),
-                          ),
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
-          ],
-        ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }
