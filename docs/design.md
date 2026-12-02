@@ -486,12 +486,12 @@ only open another screen.
 - **No nested screens for details.** A thing opens at most one level
   deep (an exercise's name opens its form); a detail that needs its own
   screen to reach is left out until it is needed.
-- The tracker shows **the day's plan**: on Exercise, the exercises
-  planned for that weekday, with the rest waiting in "Other exercises"
-  behind "Show 4" (any with sets that day stays in view, so nothing
-  logged is ever hidden). A day with nothing planned has one
-  "Exercises" list of everything, saying "Nothing planned for
-  Tuesday.". Each exercise is a row: name, its goal or unit in gray, a
+- The tracker shows **only the day's plan**: on Exercise, the
+  exercises planned for that weekday ("Nothing planned for Tuesday."
+  on a day without), with every other exercise waiting in "Other
+  exercises" behind "Show 4" (any with sets that day stays in view, so
+  nothing logged is ever hidden). Another day's exercises never show
+  by themselves.. Each exercise is a row: name, its goal or unit in gray, a
   chevron (the row opens the exercise), then one outlined field per
   set (firm outline and bold digits once saved, faint when empty) and a
   square +. Hairlines separate exercises.

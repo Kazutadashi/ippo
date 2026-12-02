@@ -161,13 +161,15 @@ void main() {
       expect(find.textContaining('Log '), findsNothing);
     });
 
-    testWidgets('on a day with no plan, it says so and shows the rest', (
+    testWidgets('on a day with no plan, it says so; other days wait', (
       tester,
     ) async {
       await setUpExercises(tester, ['Push-up']);
       expect(find.textContaining('Nothing planned for '), findsOneWidget);
+      // Another day's exercise is not shown until asked for.
+      expect(find.text('Push-up'), findsNothing);
+      await showOthers(tester);
       expect(find.text('Push-up'), findsOneWidget);
-      expect(find.text('Hide'), findsNothing);
     });
 
     testWidgets('an unplanned exercise with sets that day stays in view', (
@@ -317,6 +319,7 @@ void main() {
 
   testWidgets('an exercise\'s name opens its form directly', (tester) async {
     await setUpExercises(tester, ['Push-up']);
+    await showOthers(tester);
     await tester.tap(find.text('Push-up'));
     await tester.pumpAndSettle();
     expect(find.text('Per set'), findsOneWidget);
@@ -419,6 +422,7 @@ void main() {
 
   testWidgets('steps come first on the tracker', (tester) async {
     await setUpExercises(tester, ['Push-up']);
+    await showOthers(tester);
     final steps = tester.getTopLeft(find.text('Steps').first).dy;
     final exercises = tester.getTopLeft(find.text('Push-up')).dy;
     expect(steps, lessThan(exercises));

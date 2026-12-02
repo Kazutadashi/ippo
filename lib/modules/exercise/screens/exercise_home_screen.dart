@@ -43,9 +43,9 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
   @override
   AppState get dayState => widget.appState;
 
-  /// On a day with a plan, whether the exercises not planned are all
-  /// shown. They start hidden, so the page is the day's plan. (A day
-  /// without a plan shows every exercise.)
+  /// Whether the exercises not planned for the day are all shown. They
+  /// start hidden, on every day, so the page is the day's plan; any
+  /// with sets on the day stays in view.
   bool _showsOthers = false;
 
   void _open(Widget screen) {
@@ -105,73 +105,63 @@ class _ExerciseHomeScreenState extends State<ExerciseHomeScreen>
                   date: date,
                   saved: log.stepsOn(date),
                 ),
-                if (planned.isEmpty)
-                  // No plan for the day: one list of every exercise,
-                  // saying so at the top.
-                  SectionCard(
-                    children: [
-                      CardHeader(title: 'Exercises', action: newExercise),
+                // The day's plan first, always: a day with nothing
+                // planned says so, and shows no other day's exercises.
+                SectionCard(
+                  children: [
+                    CardHeader(title: 'Planned', action: newExercise),
+                    if (planned.isEmpty)
                       NoteText(
                         log.activeExercises.isEmpty
                             ? 'No exercises yet.'
                             : 'Nothing planned for '
                                   '${fullWeekdayNames[shownDay.weekday - 1]}.',
                       ),
-                      for (final exercise in others)
-                        _row(log, exercise, date, isPlanned: false),
-                    ],
-                  )
-                else ...[
-                  // The day's plan first.
+                    for (final (index, exercise) in planned.indexed)
+                      _row(
+                        log,
+                        exercise,
+                        date,
+                        isPlanned: true,
+                        isFirst: index == 0,
+                      ),
+                  ],
+                ),
+                // The rest, hidden unless asked for: only those with
+                // sets on the day stay in view, so nothing logged hides.
+                if (others.isNotEmpty)
                   SectionCard(
                     children: [
-                      CardHeader(title: 'Planned', action: newExercise),
-                      for (final (index, exercise) in planned.indexed)
+                      CardHeader(
+                        title: 'Other exercises',
+                        action: TextButton.icon(
+                          onPressed: () =>
+                              setState(() => _showsOthers = !_showsOthers),
+                          icon: Icon(
+                            _showsOthers
+                                ? Icons.expand_less
+                                : Icons.expand_more,
+                          ),
+                          label: Text(
+                            _showsOthers ? 'Hide' : 'Show ${others.length}',
+                          ),
+                        ),
+                      ),
+                      for (final (index, exercise) in [
+                        for (final exercise in others)
+                          if (_showsOthers ||
+                              log.setsOn(date, exercise.id).isNotEmpty)
+                            exercise,
+                      ].indexed)
                         _row(
                           log,
                           exercise,
                           date,
-                          isPlanned: true,
+                          isPlanned: false,
                           isFirst: index == 0,
                         ),
                     ],
                   ),
-                  // The rest, hidden unless asked for: only those with
-                  // sets on the day stay in view, so nothing logged hides.
-                  if (others.isNotEmpty)
-                    SectionCard(
-                      children: [
-                        CardHeader(
-                          title: 'Other exercises',
-                          action: TextButton.icon(
-                            onPressed: () =>
-                                setState(() => _showsOthers = !_showsOthers),
-                            icon: Icon(
-                              _showsOthers
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                            ),
-                            label: Text(
-                              _showsOthers ? 'Hide' : 'Show ${others.length}',
-                            ),
-                          ),
-                        ),
-                        for (final (index, exercise) in [
-                          for (final exercise in others)
-                            if (_showsOthers ||
-                                log.setsOn(date, exercise.id).isNotEmpty)
-                              exercise,
-                        ].indexed)
-                          _row(
-                            log,
-                            exercise,
-                            date,
-                            isPlanned: false,
-                            isFirst: index == 0,
-                          ),
-                      ],
-                    ),
-                ],
               ],
             );
           },
