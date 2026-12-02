@@ -102,9 +102,11 @@ class _HomeScreenState extends State<HomeScreen> {
             // access taken back): said on every tab, until it can be.
             ? _FolderProblemStrip(onOpenSettings: _openSettings)
             : null;
+        // Each tab's icon: an outline while closed, filled when open.
         final destinations = [
-          (const Icon(Icons.home_outlined), 'Home'),
-          for (final module in allModules) (module.buildIcon(), module.title),
+          (const Icon(Icons.home_outlined), const Icon(Icons.home), 'Home'),
+          for (final module in allModules)
+            (module.buildOutlinedIcon(), module.buildIcon(), module.title),
         ];
         // On a wide window (a desktop or a tablet on its side), the tabs
         // go down the left side, and screens keep a readable width
@@ -125,8 +127,12 @@ class _HomeScreenState extends State<HomeScreen> {
                       setState(() => _selectedTab = index),
                   labelType: NavigationRailLabelType.all,
                   destinations: [
-                    for (final (icon, label) in destinations)
-                      NavigationRailDestination(icon: icon, label: Text(label)),
+                    for (final (icon, selectedIcon, label) in destinations)
+                      NavigationRailDestination(
+                        icon: icon,
+                        selectedIcon: selectedIcon,
+                        label: Text(label),
+                      ),
                   ],
                 ),
                 Expanded(
@@ -153,7 +159,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             for (final module in allModules)
               NavigationDestination(
-                icon: module.buildIcon(),
+                icon: module.buildOutlinedIcon(),
+                selectedIcon: module.buildIcon(),
                 label: module.title,
               ),
           ],

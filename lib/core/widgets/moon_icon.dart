@@ -13,7 +13,12 @@ import 'package:material_ui/material_ui.dart';
 /// an [Icon], so it can go anywhere an icon goes.
 class MoonIcon extends StatelessWidget {
   /// Creates the icon; [size] and [color] override the [IconTheme].
-  const MoonIcon({super.key, this.size, this.color});
+  const MoonIcon({super.key, this.size, this.color, this.isOutlined = false});
+
+  /// Whether it is drawn as an outline, as Material's icons are on a
+  /// tab that is not open; filled (the default) for the open tab and
+  /// everywhere else.
+  final bool isOutlined;
 
   /// The width and height, or null for the icon theme's size.
   final double? size;
@@ -29,16 +34,19 @@ class MoonIcon extends StatelessWidget {
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: side,
-        child: CustomPaint(painter: _MoonPainter(paint)),
+        child: CustomPaint(
+          painter: _MoonPainter(paint, isOutlined: isOutlined),
+        ),
       ),
     );
   }
 }
 
 class _MoonPainter extends CustomPainter {
-  _MoonPainter(this.color);
+  _MoonPainter(this.color, {required this.isOutlined});
 
   final Color color;
+  final bool isOutlined;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -54,10 +62,21 @@ class _MoonPainter extends CustomPainter {
       ..addOval(Rect.fromCircle(center: const Offset(10.5, 13), radius: 8.5));
     final shadow = Path()
       ..addOval(Rect.fromCircle(center: const Offset(15.5, 8.5), radius: 7));
-    canvas.drawPath(
-      Path.combine(PathOperation.difference, moon, shadow),
-      paint,
-    );
+    final crescent = Path.combine(PathOperation.difference, moon, shadow);
+    if (isOutlined) {
+      // The crescent's edge as a line, like Material's outlined icons.
+      canvas.drawPath(
+        crescent,
+        Paint()
+          ..color = color
+          ..isAntiAlias = true
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.8
+          ..strokeJoin = StrokeJoin.round,
+      );
+    } else {
+      canvas.drawPath(crescent, paint);
+    }
 
     // A small four-pointed star in the cut-out, as in a night sky.
     const center = Offset(19, 6);
@@ -77,5 +96,6 @@ class _MoonPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MoonPainter oldDelegate) => oldDelegate.color != color;
+  bool shouldRepaint(_MoonPainter oldDelegate) =>
+      oldDelegate.isOutlined != isOutlined || oldDelegate.color != color;
 }

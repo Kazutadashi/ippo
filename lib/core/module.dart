@@ -44,6 +44,10 @@ abstract class IppoModule {
   /// takes its size and color from the surrounding `IconTheme`.
   Widget buildIcon() => Icon(icon);
 
+  /// The icon on the tab bar while the tab is not open: an outline, as
+  /// Material's icons are. [buildIcon] (filled) shows on the open tab.
+  Widget buildOutlinedIcon() => buildIcon();
+
   /// Builds the module's main screen.
   Widget buildScreen(AppState appState);
 

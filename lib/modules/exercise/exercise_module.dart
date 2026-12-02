@@ -38,6 +38,9 @@ class ExerciseModule extends IppoModule {
   @override
   Widget buildIcon() => const DumbbellIcon();
 
+  @override
+  Widget buildOutlinedIcon() => const DumbbellIcon(isOutlined: true);
+
   /// How the day's exercise went, at a glance: the sets done of the
   /// sets planned ("4 of 6 sets"), a bar with a segment per planned set
   /// (filled once logged, grouped by exercise), then how many planned

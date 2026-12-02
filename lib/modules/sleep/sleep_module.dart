@@ -40,6 +40,9 @@ class SleepModule extends IppoModule {
   @override
   Widget buildIcon() => const MoonIcon();
 
+  @override
+  Widget buildOutlinedIcon() => const MoonIcon(isOutlined: true);
+
   /// In bed by a time the night before, and up by a time that morning,
   /// when a goal is set: each half done is half the goal.
   @override

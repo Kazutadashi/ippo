@@ -27,7 +27,10 @@ class HabitsModule extends IppoModule {
   String get title => 'Habits';
 
   @override
-  IconData get icon => Icons.check_circle_outline;
+  IconData get icon => Icons.check_circle;
+
+  @override
+  Widget buildOutlinedIcon() => const Icon(Icons.check_circle_outline);
 
   /// How many habits are done on [day], with one dot per habit; then the
   /// best streak of any habit, and how many were done a day on average

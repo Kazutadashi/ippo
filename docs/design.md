@@ -579,6 +579,12 @@ by themselves unless the user picked another day.
 
 ## 8. Icons
 
+Tab icons follow Material: an **outline** while the tab is closed, the
+**filled** icon on the open tab (`IppoModule.buildOutlinedIcon` and
+`buildIcon`). The drawn dumbbell and moon have both forms, with the
+outline at Material's stroke weight, so all five tabs match. (Food's
+fork and knife has no outline in Material and stays filled.)
+
 - **Material icons that show a thing**: a fork and knife for food, a
   moon for sleep, a dumbbell for exercise.
 - **No symbols, letters or emoji-like icons** (no Σ, no smileys).

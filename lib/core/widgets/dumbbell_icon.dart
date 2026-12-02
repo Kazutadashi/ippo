@@ -14,7 +14,17 @@ import 'package:material_ui/material_ui.dart';
 /// card header.
 class DumbbellIcon extends StatelessWidget {
   /// Creates the icon; [size] and [color] override the [IconTheme].
-  const DumbbellIcon({super.key, this.size, this.color});
+  const DumbbellIcon({
+    super.key,
+    this.size,
+    this.color,
+    this.isOutlined = false,
+  });
+
+  /// Whether it is drawn as an outline, as Material's icons are on a
+  /// tab that is not open; filled (the default) for the open tab and
+  /// everywhere else.
+  final bool isOutlined;
 
   /// The width and height, or null for the icon theme's size.
   final double? size;
@@ -30,16 +40,19 @@ class DumbbellIcon extends StatelessWidget {
     return ExcludeSemantics(
       child: SizedBox.square(
         dimension: side,
-        child: CustomPaint(painter: _DumbbellPainter(paint)),
+        child: CustomPaint(
+          painter: _DumbbellPainter(paint, isOutlined: isOutlined),
+        ),
       ),
     );
   }
 }
 
 class _DumbbellPainter extends CustomPainter {
-  _DumbbellPainter(this.color);
+  _DumbbellPainter(this.color, {required this.isOutlined});
 
   final Color color;
+  final bool isOutlined;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -47,9 +60,23 @@ class _DumbbellPainter extends CustomPainter {
     final scale = size.width / 24;
     canvas.scale(scale);
     final paint = Paint()..color = color;
+    // Outlined: the plates as 1.6 wide lines, inside the same shapes,
+    // like the stroke of Material's outlined icons.
+    final plate = isOutlined
+        ? (Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6)
+        : paint;
+    final inset = isOutlined ? 0.8 : 0.0;
     RRect part(double left, double top, double width, double height) {
       return RRect.fromRectAndRadius(
-        Rect.fromLTWH(left, top, width, height),
+        Rect.fromLTWH(
+          left + inset,
+          top + inset,
+          width - 2 * inset,
+          height - 2 * inset,
+        ),
         const Radius.circular(1.2),
       );
     }
@@ -57,13 +84,13 @@ class _DumbbellPainter extends CustomPainter {
     // The bar.
     canvas.drawRect(const Rect.fromLTWH(6, 10.75, 12, 2.5), paint);
     // Big inner plates, then small outer ones, the same on each side.
-    canvas.drawRRect(part(5, 5, 3.5, 14), paint);
-    canvas.drawRRect(part(15.5, 5, 3.5, 14), paint);
-    canvas.drawRRect(part(1.5, 7.5, 3, 9), paint);
-    canvas.drawRRect(part(19.5, 7.5, 3, 9), paint);
+    canvas.drawRRect(part(5, 5, 3.5, 14), plate);
+    canvas.drawRRect(part(15.5, 5, 3.5, 14), plate);
+    canvas.drawRRect(part(1.5, 7.5, 3, 9), plate);
+    canvas.drawRRect(part(19.5, 7.5, 3, 9), plate);
   }
 
   @override
   bool shouldRepaint(_DumbbellPainter oldDelegate) =>
-      oldDelegate.color != color;
+      oldDelegate.isOutlined != isOutlined || oldDelegate.color != color;
 }
