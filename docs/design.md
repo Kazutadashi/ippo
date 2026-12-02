@@ -684,8 +684,13 @@ Fixed sizes:
   comes back to the foreground, and every main screen can be pulled
   down to refresh (`RefreshIndicator`).
 
-- **Saving is immediate.** After Save, the form closes and the new entry
-  shows on the screen.
+- **Two ways to save, and only two.** A form screen (a new food, a
+  nap) has Save in its top bar; after Save the form closes and the new
+  entry shows. A value logged on a tab (steps, weight, a set) is a
+  field that **saves itself** when the typing is done: on Done or when
+  the focus leaves (`SaveOnLeaveField`, `CommitField`), never on every
+  key, so half-typed numbers never reach the data. A check at the end
+  of the field shows it is saved. No disabled "Saved" buttons.
 - **A failed save** shows "Not saved: …" at the bottom of the screen
   (`saveOrShowError`), and nothing changes.
 - **Deleting** closes the form and shows "Deleted …" with an **Undo**

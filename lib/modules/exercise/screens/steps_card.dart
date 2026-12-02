@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The Exercise page's card for the day's steps.
+/// The Exercise page's field for the day's steps.
 library;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
 import '../../../core/save_or_show_error.dart';
+import '../../../core/widgets/save_on_leave_field.dart';
 import '../../../core/widgets/section_card.dart';
 import '../exercise_actions.dart';
 import '../step_count.dart';
@@ -16,10 +16,9 @@ import '../step_count.dart';
 const int maximumStepsPerDay = 200000;
 
 /// The steps walked on the day shown, typed in from a watch or phone:
-/// one field and Save. The field shows the day's saved count, and Save
-/// says "Saved" until the number changes.
-class StepsCard extends StatefulWidget {
-  /// Creates the card for [date] (`YYYY-MM-DD`), whose saved count is
+/// one field on the page, which saves itself (see [SaveOnLeaveField]).
+class StepsCard extends StatelessWidget {
+  /// Creates the field for [date] (`YYYY-MM-DD`), whose saved count is
   /// [saved] (null if none yet).
   const StepsCard({
     super.key,
@@ -38,82 +37,30 @@ class StepsCard extends StatefulWidget {
   final StepCount? saved;
 
   @override
-  State<StepsCard> createState() => _StepsCardState();
-}
-
-class _StepsCardState extends State<StepsCard> {
-  late final TextEditingController _field = TextEditingController(
-    text: _savedText,
-  );
-  String? _problem;
-
-  String get _savedText {
-    final saved = widget.saved;
-    return saved == null ? '' : '${saved.steps}';
-  }
-
-  @override
-  void didUpdateWidget(StepsCard oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Another day, or the count changed elsewhere: show the saved one.
-    if (oldWidget.date != widget.date ||
-        oldWidget.saved?.steps != widget.saved?.steps) {
-      _field.text = _savedText;
-      _problem = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _field.dispose();
-    super.dispose();
-  }
-
-  bool get _isSaved => _field.text.trim() == _savedText;
-
-  Future<void> _save() async {
-    final steps = int.tryParse(_field.text.trim());
-    if (steps == null || steps < 0 || steps > maximumStepsPerDay) {
-      setState(() => _problem = 'Enter the steps as a whole number.');
-      return;
-    }
-    setState(() => _problem = null);
-    HapticFeedback.selectionClick();
-    await saveOrShowError(
-      context,
-      () => ExerciseActions(widget.appState)
-          .saveSteps(date: widget.date, steps: steps, existing: widget.saved),
-    );
-  }
-
-  @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      children: [
-        const CardHeader(title: 'Steps'),
-        Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: _field,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: 'Steps',
-                  errorText: _problem,
-                ),
-                onChanged: (_) => setState(() {}),
-                onSubmitted: (_) => _save(),
-              ),
-            ),
-            const SizedBox(width: Spacing.small),
-            FilledButton.tonal(
-              onPressed: _isSaved ? null : _save,
-              child: Text(_isSaved && _savedText.isNotEmpty ? 'Saved' : 'Save'),
-            ),
-          ],
-        ),
-      ],
+    final saved = this.saved;
+    return Padding(
+      padding: const EdgeInsets.only(top: Spacing.medium),
+      child: SaveOnLeaveField(
+        // A new field for each day, so typing never carries over.
+        key: ValueKey(date),
+        label: 'Steps',
+        savedText: saved == null ? '' : '${saved.steps}',
+        suffixText: 'steps',
+        onSave: (text) async {
+          final steps = int.tryParse(text);
+          if (steps == null || steps < 0 || steps > maximumStepsPerDay) {
+            return 'Enter the steps as a whole number.';
+          }
+          final isSaved = await saveOrShowError(
+            context,
+            () =>
+                ExerciseActions(appState)
+                    .saveSteps(date: date, steps: steps, existing: saved),
+          );
+          return isSaved ? null : 'Not saved.';
+        },
+      ),
     );
   }
 }

@@ -373,15 +373,13 @@ class _EntryDetails extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final time = entry.time;
-    return Row(
+    // A Wrap, so with very large text the amount goes under the time
+    // rather than off the card.
+    return Wrap(
+      spacing: 12,
       children: [
-        if (time != null) ...[
-          Text(showSavedTime(time)),
-          const SizedBox(width: 12),
-        ],
-        Flexible(
-          child: Text(_describeAmount(entry), overflow: TextOverflow.ellipsis),
-        ),
+        if (time != null) Text(showSavedTime(time)),
+        Text(_describeAmount(entry), overflow: TextOverflow.ellipsis),
       ],
     );
   }
