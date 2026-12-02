@@ -144,7 +144,7 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
             icon: const Icon(Icons.close),
             onPressed: () => Navigator.of(context).maybePop(),
           ),
-          title: const Text('Daily goals'),
+          title: const Text('Food goals'),
           actions: [AppBarSaveButton(onPressed: _save)],
         ),
         body: ListView(

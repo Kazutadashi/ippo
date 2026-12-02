@@ -468,7 +468,12 @@ class SettingsRow extends StatelessWidget {
     this.onTap,
     this.opensScreen = false,
     this.isDestructive = false,
+    this.isInset = true,
   });
+
+  /// Whether the row keeps its own room at the sides: true in a
+  /// [SettingsGroup]; false inside a card that already has its padding.
+  final bool isInset;
 
   /// What the row is or does, such as `Back up now`.
   final String title;
@@ -490,7 +495,9 @@ class SettingsRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final subtitle = this.subtitle;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: Spacing.medium),
+      contentPadding: isInset
+          ? const EdgeInsets.symmetric(horizontal: Spacing.medium)
+          : EdgeInsets.zero,
       title: Text(
         title,
         style: isDestructive ? TextStyle(color: colors.error) : null,

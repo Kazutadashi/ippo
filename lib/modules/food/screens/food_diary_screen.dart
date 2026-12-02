@@ -189,7 +189,7 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                       // Every daily goal, the calorie limit included.
                       action: TextButton(
                         onPressed: _openGoals,
-                        child: const Text('Daily goals'),
+                        child: const Text('Goals'),
                       ),
                     ),
                     const SizedBox(height: 8),

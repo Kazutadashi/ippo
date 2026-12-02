@@ -282,7 +282,7 @@ The amounts are the EU's reference intakes for an adult (scaled to the
 user's calorie limit, with protein by body weight when known); see
 `lib/modules/food/daily_references.dart` for every source. They are
 averages for adults, never presented as targets, until the user sets
-a goal of their own: **Daily goals** (the Total card's header button) has a
+a goal of their own: **Food goals** (the Total card's **Goals** button) has a
 field per nutrient (protein, carbs, sugars, added sugars, fiber, fat,
 saturated fat, salt), empty for the reference amount, shown as the
 hint. A new goal counts from today. The Food page's **All nutrients**
@@ -294,17 +294,19 @@ fiber, vitamins, minerals) they stay in the accent color, since more is
 fine. Salt and sodium are the same thing in two units (salt is 2.5 ×
 sodium), always shown in step, whichever one a label gave.
 
-Every daily goal is set in one place: **Daily goals**, from the Total
-card's header. Its first card is **Calories**: the daily limit (empty for
+Every food goal is set in one place: **Food goals**, from the Total
+card's **Goals**. The Day goals screen (from the bar on Home) does not
+set the calorie limit itself: its Food card has a **Calorie limit** row
+that opens Food goals. Its first card is **Calories**: the daily limit (empty for
 none), with a line on the energy the body uses at rest and with everyday
 activity to help choose it. Then the nutrients. A new limit or goal
 counts from the day it is set.
 
-The **Body and calories** screen (from Settings, and from Daily goals'
+The **Body and calories** screen (from Settings, and from Food goals'
 **Body details**) holds sex, year of birth, height and the weight logged
 over time, and from them the BMR (Mifflin-St Jeor) with the energy used
 at each activity level. It shows these as information only; the limit
-itself is set in Daily goals.
+itself is set in Food goals.
 
 In **All nutrients**, salt and sodium are one row: **Salt**, against its
 daily amount, with the same amount as sodium written under it.
@@ -431,7 +433,7 @@ top right (the module's list or a rare create: **Your foods**,
 | --- | --- | --- | --- |
 | The tab's main, everyday action | In the page, above the list it adds to, full width | The screen's one filled button, icon and short label | **+ Add food** |
 | A rare create, or a module's list | Top right of the tab's bar | Text button, no icon | **New habit**, **Exercises**, **Your foods** |
-| An action for one card or list | Right side of the card's header | Text button, no icon: `HeaderAddButton`, `HeaderEditButton` | **Add** (naps), **Quick food** (Eaten), **New exercise**, **Daily goals** |
+| An action for one card or list | Right side of the card's header | Text button, no icon: `HeaderAddButton`, `HeaderEditButton` | **Add** (naps), **Quick food** (Eaten), **New exercise**, **Goals** |
 | Create something on a list screen (not a tab) | Bottom right | Extended floating button: icon and a short label | **+ New food**, **+ New exercise** |
 | Change one row of a list | The whole row | `ListTile` with `onTap` | a food entry, a nap |
 | Pick from a list (a chooser) | The whole row; changing the thing itself is on the next screen | `ListTile` with `onTap` | a food in "Add food" |

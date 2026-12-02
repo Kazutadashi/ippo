@@ -8,9 +8,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/module.dart';
-import '../../core/save_or_show_error.dart';
-import '../../core/widgets/goal_number_field.dart';
-import '../body/body_actions.dart';
+import '../../core/widgets/section_card.dart';
+import 'screens/nutrient_goals_screen.dart';
 import '../body/body_log.dart';
 import 'daily_references.dart';
 import 'screens/nutrient_bars.dart';
@@ -249,8 +248,8 @@ TileRow? _lastMealRow(
   return TileRow('Last meal', formatTimeAgo(elapsed));
 }
 
-/// The daily calorie limit, saved from today on when changed; empty for
-/// none. The same limit as on the Food page's goals screen.
+/// The calorie limit, as a row that opens the food goals: the one place
+/// it is set, with the other nutrition goals.
 class _CalorieLimitField extends StatelessWidget {
   const _CalorieLimitField({required this.appState});
 
@@ -258,18 +257,16 @@ class _CalorieLimitField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final todayDate = formatDate(today());
-    final limit = BodyLog.of(appState).energyTargetOn(todayDate);
-    return GoalNumberField(
-      label: 'Calorie limit',
-      suffix: 'kcal',
-      value: limit?.round(),
-      most: 10000,
-      onCommit: (kcal) => saveOrShowError(
-        context,
-        () =>
-            BodyActions(appState)
-                .setEnergyTarget(date: todayDate, energyKcal: kcal?.toDouble()),
+    final limit = BodyLog.of(appState).energyTargetOn(formatDate(today()));
+    return SettingsRow(
+      title: 'Calorie limit',
+      subtitle: limit == null ? 'None' : formatEnergy(limit),
+      opensScreen: true,
+      isInset: false,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => NutrientGoalsScreen(appState: appState),
+        ),
       ),
     );
   }
