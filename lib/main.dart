@@ -95,24 +95,14 @@ class _IppoAppState extends State<IppoApp> {
     final saved = widget.appState.settings?.accentColor;
     final system = widget.appState.systemAccentColor;
     final accent = chooseAccentColor(saved, system);
-    final matchSystem = usesSystemAccent(saved, system);
     final trueBlack = widget.appState.settings?.usesTrueBlack ?? false;
-    final key = '${accent.toARGB32()} $matchSystem $trueBlack';
+    final key = '${accent.toARGB32()} $trueBlack';
     if (key == _themeKey) {
       return;
     }
     _themeKey = key;
-    _lightTheme = buildTheme(
-      accent,
-      Brightness.light,
-      matchSystem: matchSystem,
-    );
-    _darkTheme = buildTheme(
-      accent,
-      Brightness.dark,
-      matchSystem: matchSystem,
-      trueBlack: trueBlack,
-    );
+    _lightTheme = buildTheme(accent, Brightness.light);
+    _darkTheme = buildTheme(accent, Brightness.dark, trueBlack: trueBlack);
   }
 
   @override

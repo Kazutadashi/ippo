@@ -38,7 +38,7 @@ class AppearanceSection extends StatelessWidget {
         ColorCircle(
           choice: AccentChoice(
             'System',
-            accentAsShown(systemAccent, brightness, matchSystem: true),
+            accentAsShown(systemAccent, brightness),
           ),
           purpose: 'accent color',
           isSelected: isSystemChosen,

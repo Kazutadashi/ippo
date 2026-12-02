@@ -133,11 +133,12 @@ const double cardRadius = 12;
 /// color. See `lib/core/widgets/section_card.dart` for the rest of the
 /// look.
 ///
-/// With [matchSystem], the colors are worked out the way Android works
-/// out its own ("tonal spot"), so they match the rest of the phone.
+/// The phone's system color is used the same way, at full strength,
+/// rather than as Android's pastel ("tonal spot") version of it.
 ///
 /// In dark mode, text is a soft white ([darkText]) rather than the
-/// theme's tinted off-white: clear, without the glare of pure white. The dark background is a very
+/// theme's tinted off-white: clear, without the glare of pure white.
+/// The dark background is a very
 /// deep navy, the night sky of the Home landscape, so every screen
 /// belongs with it and cards stand out from the page. With [trueBlack],
 /// the background is true black instead (which saves power on OLED
@@ -146,15 +147,16 @@ const double cardRadius = 12;
 ThemeData buildTheme(
   Color accent,
   Brightness brightness, {
-  bool matchSystem = false,
   bool trueBlack = false,
 }) {
   final generated = ColorScheme.fromSeed(
     seedColor: accent,
     brightness: brightness,
-    dynamicSchemeVariant: matchSystem
-        ? DynamicSchemeVariant.tonalSpot
-        : DynamicSchemeVariant.fidelity,
+    // "Fidelity" keeps the color close to the one chosen, at full
+    // strength, also for the phone's system color: Android's own "tonal
+    // spot" turns most colors into soft pastels, which looked washed
+    // out.
+    dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
   );
   final main = generated.primary;
   final onMain = generated.onPrimary;
@@ -163,7 +165,11 @@ ThemeData buildTheme(
   final darkSurfaces = trueBlack ? _trueBlackSurfaces : _nightSurfaces;
   // In light mode, white cards on a page a shade darker, so a card's
   // edge shows; in dark mode, the night navy of the Home landscape.
-  final page = isDark ? darkSurfaces[0] : generated.surfaceContainerLow;
+  // The page in light mode: white with a faint wash of the accent, so
+  // the whole app carries its color; white cards stand out on it.
+  final page = isDark
+      ? darkSurfaces[0]
+      : Color.alphaBlend(main.withValues(alpha: 0.07), Colors.white);
   final card = isDark ? darkSurfaces[3] : Colors.white;
   final raised = isDark ? darkSurfaces[4] : generated.surfaceContainerHigh;
   // The accent is kept for what is chosen or acted on. A selected
@@ -383,29 +389,22 @@ TextTheme _withTabularDigits(TextTheme textTheme) {
 /// in light or dark mode ([brightness]). [buildTheme] does not use the
 /// chosen color as it is: it turns it into a shade that reads well in
 /// that mode (softer on dark). So color swatches show this, and what is
-/// tapped is what the app looks like. With [matchSystem], as Android
-/// works out its own colors (for the phone's system color).
-Color accentAsShown(
-  Color seed,
-  Brightness brightness, {
-  bool matchSystem = false,
-}) {
-  final key = (seed.toARGB32(), brightness, matchSystem);
+/// tapped is what the app looks like.
+Color accentAsShown(Color seed, Brightness brightness) {
+  final key = (seed.toARGB32(), brightness);
   return _shownAccents.putIfAbsent(
     key,
     () => ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
-      dynamicSchemeVariant: matchSystem
-          ? DynamicSchemeVariant.tonalSpot
-          : DynamicSchemeVariant.fidelity,
+      dynamicSchemeVariant: DynamicSchemeVariant.fidelity,
     ).primary,
   );
 }
 
 /// The accents worked out by [accentAsShown], so the swatches do not
 /// work them out again on every redraw.
-final Map<(int, Brightness, bool), Color> _shownAccents = {};
+final Map<(int, Brightness), Color> _shownAccents = {};
 
 /// A habit color as the app really shows it in [theme]: made readable
 /// on the cards (see [readableOn]). Swatches for habits show this.

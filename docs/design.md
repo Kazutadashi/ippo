@@ -176,7 +176,8 @@ anything today, does not belong on Home.
 - **One tile per module** (`IppoModule.homeTile`, drawn by
   `HomeTileCard`). Every tile has the same four parts, in the same
   places, so tiles side by side line up:
-  1. the header: the module's icon in the accent color and its title
+  1. the header: the module's icon, white on a small solid accent
+     disc (the tile's one spot of strong color), and its title
      in small gray capitals ("FOOD");
   2. **today's value**, large (digits large, units small and gray:
      `ValueText`), with a word after it that says what it is: "4 of 8
@@ -626,7 +627,9 @@ module's icon, so a glance says which tab a tile belongs to.
 
 1. **The phone's colors by default.** On Android 12 and later, Ippo
    uses the phone's system accent color, so it matches the rest of the
-   phone. Users can pick another in Settings > Appearance.
+   phone, but at full strength ("fidelity"), not Android's pastel
+   version, which looked washed out. Users can pick another in
+   Settings > Appearance.
 2. **One accent shade, used as a signal, never as decoration.** The
    accent is for what can be acted on or is chosen: the filled primary
    button, text actions, the open tab and the chosen option (a faint
@@ -659,7 +662,8 @@ module's icon, so a glance says which tab a tile belongs to.
    only other colors on screen are the ones users picked for their
    habits.
 10. **Flat cards with an edge.** Cards have no shadow: in light mode
-   they are white with a hairline border on a light gray page; in dark
+   they are white with a hairline border on a page of white with a
+   faint (7 %) wash of the accent, so the app carries its color; in dark
    mode a lighter navy with a faint white border. Cards have a 12
    corner radius; every control (fields, buttons, choices, chips) has
    10. No stadium-shaped pills.

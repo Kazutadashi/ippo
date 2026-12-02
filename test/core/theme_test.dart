@@ -66,12 +66,8 @@ void main() {
       expect(usesSystemAccent('system', null), isFalse);
     });
 
-    test('matching the system keeps the one-shade rule', () {
-      final colors = buildTheme(
-        systemBlue,
-        Brightness.dark,
-        matchSystem: true,
-      ).colorScheme;
+    test('the system color keeps the one-shade rule', () {
+      final colors = buildTheme(systemBlue, Brightness.dark).colorScheme;
       expect(colors.primaryContainer, colors.primary);
     });
   });

@@ -149,9 +149,20 @@ class HomeTileCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    IconTheme(
-                      data: IconThemeData(size: 14, color: colors.primary),
-                      child: icon,
+                    // The module's icon on a solid accent disc: the tile's
+                    // one spot of strong color.
+                    Container(
+                      width: 24,
+                      height: 24,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: IconTheme(
+                        data: IconThemeData(size: 14, color: colors.onPrimary),
+                        child: icon,
+                      ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
