@@ -592,10 +592,14 @@ module's icon, so a glance says which tab a tile belongs to.
 1. **The phone's colors by default.** On Android 12 and later, Ippo
    uses the phone's system accent color, so it matches the rest of the
    phone. Users can pick another in Settings > Appearance.
-2. **One accent shade.** Every accent-colored part (filled buttons,
-   floating buttons, header icons, text buttons) uses the same main
-   color. Highlights (the selected tab or option) use a light tint of
-   it. `buildTheme` enforces this; never set colors by hand.
+2. **One accent shade, used as a signal, never as decoration.** The
+   accent is for what can be acted on or is chosen: the filled primary
+   button, text actions, the open tab and the chosen option (a faint
+   12 % wash with accent text), and marks that mean "yours" or "today"
+   (progress, the day's column). It is never a pastel fill for buttons,
+   chips or saved values: secondary buttons and saved values are a
+   neutral gray (`secondaryContainer` is gray). `buildTheme` enforces
+   this; never set colors by hand.
 3. **Light, dark, or system mode.** Every screen must look right in both
    light and dark mode.
 4. **Red only for problems and deleting.** Use the theme's `error`
@@ -617,8 +621,11 @@ module's icon, so a glance says which tab a tile belongs to.
    tiles sit on the plain card surface. The app stays calm, and the
    only other colors on screen are the ones users picked for their
    habits.
-10. **Flat cards.** Cards have no shadow and sit on a slightly different
-   surface (`surfaceContainer`), the same in light and dark mode.
+10. **Flat cards with an edge.** Cards have no shadow: in light mode
+   they are white with a hairline border on a light gray page; in dark
+   mode a lighter navy with a faint white border. Cards have a 12
+   corner radius; every control (fields, buttons, choices, chips) has
+   10. No stadium-shaped pills.
 
 
 ## 10. Density, spacing and sizes
@@ -644,8 +651,8 @@ grouping visible without extra lines or boxes.
 | Name | Size | Where |
 | --- | --- | --- |
 | `Spacing.tight` | 4 | A label and its value; chips in a wrapped row |
-| `Spacing.small` | 8 | Fields side by side; between cards; between Home tiles |
-| `Spacing.medium` | 12 | Inside a card's edge; between groups inside a card |
+| `Spacing.small` | 8 | Fields side by side; between Home tiles |
+| `Spacing.medium` | 12 | Inside a card's edge; between groups inside a card; between cards |
 | `Spacing.screen` | 16 | The screen's left and right edges |
 
 Fixed sizes:

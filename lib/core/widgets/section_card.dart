@@ -47,7 +47,8 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Card(
-      margin: const EdgeInsets.only(top: Spacing.small),
+      // More room between cards than inside them, so groups show.
+      margin: const EdgeInsets.only(top: Spacing.medium),
       child: Padding(
         padding: const EdgeInsets.all(Spacing.medium),
         child: Column(

@@ -106,14 +106,22 @@ ThemeMode parseThemeMode(String? name) {
   return ThemeMode.system;
 }
 
+/// The corner radius of every control: fields, buttons, choices.
+const double controlRadius = 10;
+
+/// The corner radius of cards.
+const double cardRadius = 12;
+
 /// Builds the app's theme from the [accent] color, light or dark.
 ///
 /// Flutter works out a full set of colors from the accent: a main
 /// color for buttons, plus "container" colors for other things. Left
 /// alone, those come out as several different shades (for example
 /// bright orange, pale peach and brown), which looks unrelated. So every
-/// accent-colored part uses the one main color here, and highlights
-/// such as the selected tab use a light tint of it.
+/// accent-colored part uses the one main color here, and what is
+/// selected (the open tab, the chosen option) gets a faint wash of it.
+/// Nothing else is tinted: secondary buttons and saved values are a
+/// neutral gray.
 ///
 /// The main color is the accent adjusted for light or dark mode, so
 /// text on it stays readable. "Fidelity" keeps it close to the chosen
@@ -145,29 +153,43 @@ ThemeData buildTheme(
   );
   final main = generated.primary;
   final onMain = generated.onPrimary;
-  // A light tint of the main color over the background.
-  final tint = Color.alphaBlend(
-    main.withValues(alpha: 0.25),
-    generated.surface,
-  );
   final isDark = brightness == Brightness.dark;
   // The dark surfaces, page first, then each card level a step lighter.
   final darkSurfaces = trueBlack ? _trueBlackSurfaces : _nightSurfaces;
+  // In light mode, white cards on a page a shade darker, so a card's
+  // edge shows; in dark mode, the night navy of the Home landscape.
+  final page = isDark ? darkSurfaces[0] : generated.surfaceContainerLow;
+  final card = isDark ? darkSurfaces[3] : Colors.white;
+  final raised = isDark ? darkSurfaces[4] : generated.surfaceContainerHigh;
+  // The accent is kept for what is chosen or acted on. A selected
+  // choice gets this faint wash of it; nothing else is tinted.
+  final selected = Color.alphaBlend(main.withValues(alpha: 0.12), card);
   final colorScheme = generated.copyWith(
     // Main text pure white in dark mode; gray text stays gray.
     onSurface: isDark ? Colors.white : null,
-    surface: isDark ? darkSurfaces[0] : null,
-    surfaceContainerLowest: isDark ? darkSurfaces[1] : null,
+    surface: page,
+    surfaceContainerLowest: isDark ? darkSurfaces[1] : Colors.white,
     surfaceContainerLow: isDark ? darkSurfaces[2] : null,
-    surfaceContainer: isDark ? darkSurfaces[3] : null,
-    surfaceContainerHigh: isDark ? darkSurfaces[4] : null,
+    surfaceContainer: card,
+    surfaceContainerHigh: raised,
     surfaceContainerHighest: isDark ? darkSurfaces[5] : null,
     primaryContainer: main,
     onPrimaryContainer: onMain,
     secondary: main,
     onSecondary: onMain,
-    secondaryContainer: tint,
-    onSecondaryContainer: generated.onSurface,
+    // Secondary buttons and saved values: a neutral gray fill, not a
+    // pastel of the accent, so the accent still means something.
+    secondaryContainer: raised,
+    onSecondaryContainer: isDark ? Colors.white : generated.onSurface,
+  );
+  // Card edges: a hairline, so cards separate from the page without a
+  // shadow.
+  final edge = isDark
+      ? Colors.white.withValues(alpha: 0.08)
+      : generated.outlineVariant;
+  // One corner radius for every control, another for cards.
+  final controlShape = RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(controlRadius),
   );
   final theme = ThemeData(
     colorScheme: colorScheme,
@@ -181,8 +203,11 @@ ThemeData buildTheme(
     // looks the same on every screen. A quiet outline at rest, so a form
     // full of fields is not heavy; the accent, thicker, while typing.
     inputDecorationTheme: InputDecorationTheme(
-      border: const OutlineInputBorder(),
+      border: const OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(controlRadius)),
+      ),
       enabledBorder: OutlineInputBorder(
+        borderRadius: const BorderRadius.all(Radius.circular(controlRadius)),
         borderSide: BorderSide(
           color: colorScheme.outline.withValues(alpha: 0.6),
         ),
@@ -195,38 +220,64 @@ ThemeData buildTheme(
       floatingLabelBehavior: FloatingLabelBehavior.always,
     ),
     // Choices (Female/Male, Grams/Milliliters): the chosen one filled
-    // with the accent tint and its label in the accent, the others
+    // with the selected wash and its label in the accent, the others
     // plain with a quieter label, so the choice is what stands out.
     segmentedButtonTheme: SegmentedButtonThemeData(
       style: ButtonStyle(
         backgroundColor: WidgetStateProperty.resolveWith(
-          (states) =>
-              states.contains(WidgetState.selected) ? tint : Colors.transparent,
+          (states) => states.contains(WidgetState.selected)
+              ? selected
+              : Colors.transparent,
         ),
         foregroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               // In light mode, the accent made just dark enough to read
-              // as text (4.5:1) on its own tint.
+              // as text (4.5:1) on the selected wash.
               ? (isDark
                     ? Colors.white
-                    : readableOn(main, tint, minimum: textContrast))
+                    : readableOn(main, selected, minimum: textContrast))
               : colorScheme.onSurfaceVariant,
         ),
         side: WidgetStatePropertyAll(
           BorderSide(color: colorScheme.outline.withValues(alpha: 0.6)),
         ),
+        shape: WidgetStatePropertyAll(controlShape),
       ),
+    ),
+    // The open tab: the selected wash behind its icon, as for any other
+    // choice.
+    navigationBarTheme: NavigationBarThemeData(indicatorColor: selected),
+    navigationRailTheme: NavigationRailThemeData(indicatorColor: selected),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: controlShape),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(shape: controlShape),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(shape: controlShape),
     ),
     listTileTheme: const ListTileThemeData(
       visualDensity: VisualDensity.compact,
     ),
-    // Flat cards on a slightly different surface, the same in light and
-    // dark mode (Material's "filled" cards, meant for dense screens).
-    cardTheme: CardThemeData(elevation: 0, color: colorScheme.surfaceContainer),
+    // Flat cards with a hairline edge: white on a gray page in light
+    // mode, a lighter navy in dark mode. No shadows.
+    cardTheme: CardThemeData(
+      elevation: 0,
+      color: card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(cardRadius),
+        side: BorderSide(color: edge),
+      ),
+    ),
     // Chips show logged things, such as a set of 20 reps. Filled with
-    // the light accent tint, they look like data, never like an empty
+    // a neutral gray, they look like data, never like an empty
     // text field.
-    chipTheme: ChipThemeData(backgroundColor: tint, side: BorderSide.none),
+    chipTheme: ChipThemeData(
+      backgroundColor: raised,
+      side: BorderSide.none,
+      shape: controlShape,
+    ),
     // A slightly lower title bar than Material's 64, so more of each
     // screen is content; the same on every screen.
     // It also keeps the page's color when content scrolls under it:
