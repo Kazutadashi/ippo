@@ -232,16 +232,6 @@ class _DayEntryState extends State<_DayEntry> {
     return wokeUp == null ? null : ClockTime(wokeUp.hour, wokeUp.minute);
   }
 
-  /// Whether the fields hold something that is not saved yet. Then the
-  /// button says Save; otherwise it says Saved, which doubles as the
-  /// sign that saving worked.
-  bool get _hasChanges {
-    bool differs(SleepMoment? saved, DateTime? value) =>
-        value != null && (saved == null || localDateTimeOf(saved.at) != value);
-    return differs(widget.wakeUp, _wokeUp) ||
-        differs(widget.bedtime, _wentToBed);
-  }
-
   /// Whether the wake-up shown is only the usual time, not saved and not
   /// changed by the user.
   bool get _wakeIsSuggestion =>
@@ -282,18 +272,38 @@ class _DayEntryState extends State<_DayEntry> {
     );
   }
 
-  Future<void> _save() async {
-    final problem = checkDayTimes(_wokeUp, _wentToBed);
-    setState(() => _problem = problem);
+  /// Saves a time as soon as it is picked: the one way a logged value
+  /// is saved on a tab. Checked against the other time first (only a
+  /// saved wake-up counts, not the usual time shown as a suggestion).
+  Future<void> _pick(MomentKind kind, DateTime moment) async {
+    final isWake = kind == MomentKind.wokeUp;
+    final savedWake = widget.wakeUp == null
+        ? null
+        : localDateTimeOf(widget.wakeUp!.at);
+    final problem = isWake
+        ? checkDayTimes(moment, _wentToBed)
+        : checkDayTimes(savedWake, moment);
+    setState(() {
+      if (isWake) {
+        _wokeUp = moment;
+      } else {
+        _wentToBed = moment;
+      }
+      _problem = problem;
+    });
     if (problem != null) {
       return;
     }
-    final actions = SleepActions(widget.appState);
     HapticFeedback.selectionClick();
-    await saveOrShowError(context, () async {
-      await _saveOne(actions, MomentKind.wokeUp, widget.wakeUp, _wokeUp);
-      await _saveOne(actions, MomentKind.wentToBed, widget.bedtime, _wentToBed);
-    });
+    await saveOrShowError(
+      context,
+      () => _saveOne(
+        SleepActions(widget.appState),
+        kind,
+        isWake ? widget.wakeUp : widget.bedtime,
+        moment,
+      ),
+    );
   }
 
   /// Records [value], or changes [saved] to it. Does nothing if there is
@@ -356,10 +366,7 @@ class _DayEntryState extends State<_DayEntry> {
                 isSuggestion: _wakeIsSuggestion,
                 suggestion: wakeUpMoment(widget.day, widget.wakeGuess),
                 momentFor: (time) => wakeUpMoment(widget.day, time),
-                onChanged: (moment) => setState(() {
-                  _wokeUp = moment;
-                  _problem = null;
-                }),
+                onChanged: (moment) => _pick(MomentKind.wokeUp, moment),
               ),
             ),
             const SizedBox(width: 12),
@@ -370,10 +377,7 @@ class _DayEntryState extends State<_DayEntry> {
                 suggestion: _bedSuggestion,
                 momentFor: (time) =>
                     bedtimeMoment(widget.day, time, _wokeClock),
-                onChanged: (moment) => setState(() {
-                  _wentToBed = moment;
-                  _problem = null;
-                }),
+                onChanged: (moment) => _pick(MomentKind.wentToBed, moment),
               ),
             ),
           ],
@@ -382,9 +386,10 @@ class _DayEntryState extends State<_DayEntry> {
           const SizedBox(height: 8),
           ProblemText(_problem!),
         ],
-        const SizedBox(height: 16),
         if (_nowKind != null) ...[
-          FilledButton.tonalIcon(
+          const SizedBox(height: 16),
+          // The tab's one main action at this hour: filled.
+          FilledButton.icon(
             onPressed: () => _saveNow(_nowKind!),
             icon: Icon(
               _nowKind == MomentKind.wokeUp
@@ -398,63 +403,17 @@ class _DayEntryState extends State<_DayEntry> {
             ),
           ),
         ],
-        if (_hasChanges) ...[
-          if (_nowKind != null) const SizedBox(height: 8),
-          FilledButton(onPressed: _save, child: const Text('Save')),
-        ],
-        // A quiet last row: "Saved" when nothing is waiting to be saved
-        // (the sign that saving worked), and Clear on the right.
-        if (!_hasChanges || _hasSomethingSaved)
-          Padding(
-            padding: const EdgeInsets.only(top: Spacing.tight),
-            // Each side may wrap its words with very large text, rather
-            // than push the other off the card.
-            child: Row(
-              mainAxisAlignment: _hasChanges
-                  ? MainAxisAlignment.end
-                  : MainAxisAlignment.spaceBetween,
-              children: [
-                if (!_hasChanges) const Flexible(child: _SavedNote()),
-                if (_hasSomethingSaved)
-                  Flexible(
-                    child: TextButton(
-                      onPressed: _clear,
-                      child: Text(
-                        'Clear this day',
-                        textAlign: TextAlign.end,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
+        if (_hasSomethingSaved)
+          Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _clear,
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              child: const Text('Clear this day'),
             ),
           ),
-      ],
-    );
-  }
-}
-
-/// A small "✓ Saved", in gray: everything shown is saved.
-class _SavedNote extends StatelessWidget {
-  const _SavedNote();
-
-  @override
-  Widget build(BuildContext context) {
-    final muted = Theme.of(context).colorScheme.onSurfaceVariant;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.check, size: 18, color: muted),
-        const SizedBox(width: 6),
-        Flexible(
-          child: Text(
-            'Saved',
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: muted),
-          ),
-        ),
       ],
     );
   }

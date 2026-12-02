@@ -48,7 +48,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: SleepScreen(appState: appState)));
   }
 
-  testWidgets('woke up on the left, went to bed on the right, one Save', (
+  testWidgets('woke up on the left, went to bed on the right, no Save', (
     tester,
   ) async {
     await openSleepScreen(tester);
@@ -56,7 +56,7 @@ void main() {
     final wokeUpLeft = tester.getTopLeft(find.text('Woke up')).dx;
     final wentToBedLeft = tester.getTopLeft(find.text('Went to bed')).dx;
     expect(wokeUpLeft, lessThan(wentToBedLeft));
-    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Save'), findsNothing);
     // Woke up starts at the usual time; went to bed is not set yet.
     final day = today();
     expect(find.text(formatShortDate(day)), findsOneWidget);
@@ -65,14 +65,21 @@ void main() {
     expect(find.text('Clear this day'), findsNothing);
   });
 
-  testWidgets('saving in the morning records only the wake-up', (tester) async {
+  testWidgets('a picked wake-up is saved at once, and alone', (tester) async {
     await openSleepScreen(tester);
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Save'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
-    await tester.pump();
+    // Open the clock at the usual time and accept it.
+    await tester.tap(find.text('07:00'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    // The save starts as the picker closes. Real file access needs real
+    // time, and its steps continue on the test's clock: alternate both.
+    for (var step = 0; step < 10; step++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 30)),
+      );
+      await tester.pump();
+    }
 
     final date = formatDate(today());
     final log = SleepLog.fromEvents(appState.eventLog!.events);
