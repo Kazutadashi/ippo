@@ -389,11 +389,8 @@ class AppBarSaveButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 12),
-      // Tonal, like the app's other buttons.
-      child: FilledButton.tonal(
-        onPressed: onPressed,
-        child: const Text('Save'),
-      ),
+      // A form's one main action: the filled button.
+      child: FilledButton(onPressed: onPressed, child: const Text('Save')),
     );
   }
 }

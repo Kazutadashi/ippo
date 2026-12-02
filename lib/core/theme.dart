@@ -219,6 +219,10 @@ ThemeData buildTheme(
         ),
       ),
       isDense: true,
+      // Fields are white (the card color), so one on the gray page
+      // looks like a field, not a hole.
+      filled: true,
+      fillColor: card,
       // Dense, but padded to the 48 that a tap target needs.
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
       // The label always sits on the border, so a field's unit ("kcal")

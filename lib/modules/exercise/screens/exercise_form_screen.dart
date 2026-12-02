@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/app_state.dart';
+import '../../../core/theme.dart';
 import '../../../core/dates.dart';
 import '../../../core/save_or_show_error.dart';
 import '../../../core/widgets/discard_guard.dart';
@@ -200,93 +201,62 @@ class _ExerciseFormScreenState extends State<ExerciseFormScreen> {
         ),
         body: ListView(
           padding: belowNavigationBar(context, const EdgeInsets.all(16)),
+          // The same layout as every form: fields on the page with their
+          // labels on the border, a small label over each choice.
           children: [
-            SectionCard(
-              children: [
-                _Attribute(
-                  label: 'Name',
-                  child: TextField(
-                    controller: _nameField,
-                    autofocus: exercise == null,
-                    textCapitalization: TextCapitalization.sentences,
-                  ),
-                ),
-                _Attribute(
-                  label: 'Description',
-                  alignTop: true,
-                  child: TextField(
-                    controller: _descriptionField,
-                    textCapitalization: TextCapitalization.sentences,
-                    minLines: 2,
-                    maxLines: 5,
-                  ),
-                ),
-                _Attribute(
-                  label: 'Unit',
-                  isLast: true,
-                  child: SegmentedButton<MeasuredIn>(
-                    expandedInsets: EdgeInsets.zero,
-                    segments: const [
-                      ButtonSegment(
-                        value: MeasuredIn.reps,
-                        label: Text('Reps'),
-                      ),
-                      ButtonSegment(
-                        value: MeasuredIn.seconds,
-                        label: Text('Seconds'),
-                      ),
-                    ],
-                    selected: {_unit},
-                    onSelectionChanged: (choice) =>
-                        setState(() => _unit = choice.single),
-                  ),
-                ),
-              ],
+            TextField(
+              controller: _nameField,
+              autofocus: exercise == null,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(labelText: 'Name'),
             ),
             const SizedBox(height: Spacing.medium),
-            Padding(
-              padding: const EdgeInsets.only(left: 4, bottom: 4),
-              child: Text('Goal', style: textTheme.titleSmall),
+            TextField(
+              controller: _descriptionField,
+              textCapitalization: TextCapitalization.sentences,
+              minLines: 2,
+              maxLines: 5,
+              decoration: const InputDecoration(labelText: 'Description'),
             ),
-            SectionCard(
+            const SizedBox(height: Spacing.screen),
+            const FieldLabel('Unit'),
+            SegmentedButton<MeasuredIn>(
+              expandedInsets: EdgeInsets.zero,
+              segments: const [
+                ButtonSegment(value: MeasuredIn.reps, label: Text('Reps')),
+                ButtonSegment(
+                  value: MeasuredIn.seconds,
+                  label: Text('Seconds'),
+                ),
+              ],
+              selected: {_unit},
+              onSelectionChanged: (choice) =>
+                  setState(() => _unit = choice.single),
+            ),
+            const SizedBox(height: 24),
+            Text('Goal', style: textTheme.titleMedium),
+            const SizedBox(height: Spacing.medium),
+            _Stepper(
+              field: _setsField,
+              label: 'Sets',
+              onNudge: (by) => _nudge(_setsField, by),
+            ),
+            const SizedBox(height: Spacing.medium),
+            _Stepper(
+              field: _perSetField,
+              label: 'Per set',
+              suffix: unitWord,
+              onNudge: (by) =>
+                  _nudge(_perSetField, _unit == MeasuredIn.reps ? by : by * 5),
+            ),
+            const SizedBox(height: Spacing.screen),
+            const FieldLabel('Days'),
+            Row(
               children: [
-                _Attribute(
-                  label: 'Sets',
-                  child: _Stepper(
-                    field: _setsField,
-                    label: 'Sets',
-                    onNudge: (by) => _nudge(_setsField, by),
-                  ),
-                ),
-                _Attribute(
-                  label: 'Per set',
-                  child: _Stepper(
-                    field: _perSetField,
-                    label: 'Per set',
-                    suffix: unitWord,
-                    onNudge: (by) => _nudge(
-                      _perSetField,
-                      _unit == MeasuredIn.reps ? by : by * 5,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: Spacing.small),
-                Text(
-                  'Days',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: Spacing.small),
-                Row(
-                  children: [
-                    for (var day = 1; day <= 7; day++) ...[
-                      if (day > 1) const SizedBox(width: 6),
-                      Expanded(child: _dayButton(day)),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: Spacing.small),
+                for (var day = 1; day <= 7; day++) ...[
+                  if (day > 1) const SizedBox(width: 6),
+                  Expanded(child: _dayButton(day)),
+                ],
               ],
             ),
             if (_problem != null) ...[
@@ -357,54 +327,6 @@ const List<String> fullWeekdayNames = [
   'Sunday',
 ];
 
-/// One attribute: its [label] in a fixed column on the left, its control
-/// on the right, and a line under it unless [isLast].
-class _Attribute extends StatelessWidget {
-  const _Attribute({
-    required this.label,
-    required this.child,
-    this.alignTop = false,
-    this.isLast = false,
-  });
-
-  final String label;
-  final Widget child;
-  final bool alignTop;
-  final bool isLast;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: Spacing.small),
-      decoration: BoxDecoration(
-        border: isLast
-            ? null
-            : Border(bottom: BorderSide(color: colors.outlineVariant)),
-      ),
-      child: Row(
-        crossAxisAlignment: alignTop
-            ? CrossAxisAlignment.start
-            : CrossAxisAlignment.center,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Padding(
-              padding: EdgeInsets.only(top: alignTop ? 14 : 0),
-              child: Text(
-                label,
-                style: Theme.of(context).textTheme.bodyMedium
-                    ?.copyWith(color: colors.onSurfaceVariant),
-              ),
-            ),
-          ),
-          Expanded(child: child),
-        ],
-      ),
-    );
-  }
-}
-
 /// A number field with − and + beside it. The number can be typed.
 class _Stepper extends StatelessWidget {
   const _Stepper({
@@ -424,6 +346,7 @@ class _Stepper extends StatelessWidget {
     return Row(
       children: [
         IconButton.outlined(
+          style: _squareButton,
           tooltip: '$label: fewer',
           onPressed: () => onNudge(-1),
           icon: const Icon(Icons.remove),
@@ -437,12 +360,13 @@ class _Stepper extends StatelessWidget {
               keyboardType: TextInputType.number,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               textAlign: TextAlign.center,
-              decoration: InputDecoration(suffixText: suffix),
+              decoration: InputDecoration(labelText: label, suffixText: suffix),
             ),
           ),
         ),
         const SizedBox(width: Spacing.small),
         IconButton.outlined(
+          style: _squareButton,
           tooltip: '$label: more',
           onPressed: () => onNudge(1),
           icon: const Icon(Icons.add),
@@ -451,3 +375,10 @@ class _Stepper extends StatelessWidget {
     );
   }
 }
+
+/// The − and + of a stepper: square, like the field between them.
+final ButtonStyle _squareButton = IconButton.styleFrom(
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(controlRadius),
+  ),
+);

@@ -359,12 +359,11 @@ class _Option extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(controlRadius),
       side: BorderSide(
         color: isSelected
             ? colors.primary
             : colors.outline.withValues(alpha: 0.6),
-        width: isSelected ? 2 : 1,
       ),
     );
     return Semantics(
@@ -372,7 +371,10 @@ class _Option extends StatelessWidget {
       inMutuallyExclusiveGroup: true,
       child: Material(
         shape: shape,
-        color: isSelected ? colors.secondaryContainer : Colors.transparent,
+        // Chosen: the same faint accent wash as every other choice.
+        color: isSelected
+            ? colors.primary.withValues(alpha: 0.12)
+            : Colors.transparent,
         child: InkWell(
           customBorder: shape,
           onTap: onTap,
@@ -389,7 +391,7 @@ class _Option extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.labelLarge?.copyWith(
                     color: isSelected
-                        ? colors.onSecondaryContainer
+                        ? colors.primary
                         : colors.onSurfaceVariant,
                     fontWeight: isSelected ? FontWeight.w600 : null,
                   ),

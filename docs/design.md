@@ -322,6 +322,13 @@ amounts stay in grams and milliliters, as on labels everywhere.
 
 ### Forms (adding or changing one thing)
 
+Every form has one layout: fields on the page (white, with their label
+on the border), a small `FieldLabel` over each set of choices, and a
+semibold title over a group (such as **Goal**). Save in the top bar is
+the form's one filled button. A chosen option has the faint accent
+wash; days of the week, where several can be picked, are filled solid
+so each one reads at a glance. Steppers have square − and + buttons.
+
 A screen of its own, like Material's full-screen dialog: the top bar
 has ✕ on the left (close without saving), the thing's name ("Nap",
 "New food"), and **Save** on the right (`AppBarSaveButton`). Save stays
