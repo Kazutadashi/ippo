@@ -262,12 +262,7 @@ class _CaloriesCard extends StatelessWidget {
           title: 'Daily calories',
           action: _SourcesButton(),
         ),
-        if (bmr == null)
-          const NoteText(
-            'Fill in about you and your weight above to work out your '
-            'BMR: the energy your body uses at rest.',
-          )
-        else ...[
+        if (bmr != null) ...[
           InfoRow(
             values: [
               InfoValue(
@@ -293,16 +288,7 @@ class _CaloriesCard extends StatelessWidget {
                 ],
               ),
             ),
-          const NoteText(
-            'To lose weight slowly, eat about 300 to 500 kcal less than '
-            'you use.',
-          ),
         ],
-        const SizedBox(height: Spacing.small),
-        const NoteText(
-          'Set your daily calorie limit with your other daily goals: '
-          'Food › Total › Daily goals.',
-        ),
       ],
     );
   }
@@ -324,11 +310,6 @@ class BodySettingsCard extends StatelessWidget {
           icon: Icons.person_outline,
           title: 'Body and calories',
         ),
-        const NoteText(
-          'Sex, year of birth, height and weight work out your BMR; set a '
-          'daily calorie limit from it.',
-        ),
-        const SizedBox(height: 12),
         FilledButton.tonalIcon(
           onPressed: () => Navigator.of(context).push(
             MaterialPageRoute<void>(

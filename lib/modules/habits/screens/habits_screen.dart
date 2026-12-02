@@ -122,10 +122,7 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
                 if (habits.isEmpty)
                   const Padding(
                     padding: EdgeInsets.only(top: Spacing.screen),
-                    child: NoteText(
-                      'Tap "New habit" to add one. Then tap a day to mark it '
-                      'done (✓) or not done (✗).',
-                    ),
+                    child: NoteText('No habits yet.'),
                   )
                 else
                   Card(
@@ -147,14 +144,6 @@ class _HabitsScreenState extends State<HabitsScreen> with FollowsToday {
                           HabitFormScreen(appState: appState, habit: habit),
                         ),
                       ),
-                    ),
-                  ),
-                if (habits.isNotEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: Spacing.small),
-                    child: NoteText(
-                      'Tap a day to mark it done (✓), again for not done (✗). '
-                      'Tap a name to change the habit.',
                     ),
                   ),
               ],

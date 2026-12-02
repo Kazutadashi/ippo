@@ -244,8 +244,7 @@ class _QuickEntryFormScreenState extends State<QuickEntryFormScreen> {
                   icon: Icons.local_fire_department,
                   title: 'Nutrition',
                 ),
-                const NoteText('For the whole portion. Only energy is needed.'),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 NutritionFields(
                   fields: _nutrientFields,
                   problems: {energyKey: _energyProblem, ..._nutrientProblems},

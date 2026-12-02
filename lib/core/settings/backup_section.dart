@@ -79,12 +79,6 @@ class BackupSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const NoteText(
-          'A backup copies every event file into a new folder inside '
-          'backups. Copy the whole data folder elsewhere to keep it safe '
-          'from this phone, too.',
-        ),
-        const SizedBox(height: 12),
         FilledButton.tonalIcon(
           onPressed: () => _backUp(context),
           icon: const Icon(Icons.backup_outlined),
@@ -161,10 +155,6 @@ class ClearDataSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const NoteText(
-          'Deletes every entry from every device using this folder, '
-          'after making a backup. Restore a backup to get it back.',
-        ),
         DeleteButton(label: 'Clear all data', onPressed: () => _clear(context)),
       ],
     );

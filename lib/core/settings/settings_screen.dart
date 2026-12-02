@@ -215,11 +215,6 @@ class _DataFolderSectionState extends State<_DataFolderSection> {
           label: 'Current folder',
           text: appState.dataFolderDescription ?? 'None chosen yet',
         ),
-        const SizedBox(height: 8),
-        const NoteText(
-          'Your data is saved here as plain text files. Sync this folder '
-          'to use Ippo on several devices.',
-        ),
         // How much room the files take, so a full sync quota or phone
         // is never a mystery.
         if (hasFolder) ...[
@@ -261,13 +256,6 @@ class _DataFolderSectionState extends State<_DataFolderSection> {
               appState.isAndroid ? 'Choose folder' : 'Use this folder',
             ),
           ),
-        if (hasFolder) ...[
-          const SizedBox(height: 8),
-          const NoteText(
-            'Changing the folder moves nothing: the current folder keeps '
-            'all its files.',
-          ),
-        ],
       ],
     );
   }
@@ -382,13 +370,6 @@ class _DemoSection extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const NoteText(
-            'Ippo is showing example data: four weeks of made-up days, '
-            'kept only in memory. Add, change and delete anything you '
-            'like. Your own data is set aside, untouched, and comes back '
-            'when you go back to it.',
-          ),
-          const SizedBox(height: 12),
           // Tonal, like the main button of every other card.
           FilledButton.tonalIcon(
             onPressed: appState.endDemo,
@@ -401,13 +382,6 @@ class _DemoSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const NoteText(
-          'See Ippo filled in with example data: four weeks of made-up '
-          'habits, meals, workouts and sleep. It is kept only in memory '
-          'and never written to your data folder; going back to your '
-          'data (or closing the app) throws it away.',
-        ),
-        const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: () async {
             await startDemo(appState);

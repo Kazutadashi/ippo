@@ -492,7 +492,13 @@ Rules:
   logged today", not "No data".
 - **Buttons say what they do**, with a verb when it helps: "Save night",
   "Add", "Choose folder", "Delete this entry".
-- **Notes are full sentences** with a full stop: "No naps on this day."
+- **No instructions or explanations on screen.** Never "Tap a meal to
+  change it", never a sentence explaining what a setting does. A screen
+  that needs one is redesigned until the control explains itself (a
+  chevron, a ripple, a field's label). Short facts are fine: "Nothing
+  logged yet.", "No habits yet.", "Logged on 30 of the last 35 days".
+  Confirm dialogs before destroying data still say what will happen.
+- **Notes are short** and end with a full stop: "No naps on this day."
 - **Problems say what to do**: "Please enter a whole number."
 - **No exclamation marks, jokes or emoji.**
 

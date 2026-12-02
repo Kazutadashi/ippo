@@ -312,10 +312,7 @@ class _FoundCard extends StatelessWidget {
         if (meal.items.any((item) => diary.foodNamed(item.name) != null))
           const Padding(
             padding: EdgeInsets.only(top: Spacing.small),
-            child: NoteText(
-              'A food already in your foods keeps its own values; only '
-              'the amount eaten is logged.',
-            ),
+            child: NoteText('Foods already in your list keep their values.'),
           ),
       ],
     );

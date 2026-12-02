@@ -153,11 +153,6 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
             const EdgeInsets.all(Spacing.screen),
           ),
           children: [
-            const NoteText(
-              'Leave a field empty to use the usual amount shown in it. A '
-              'new goal counts from today; past days keep theirs.',
-            ),
-            const SizedBox(height: Spacing.small),
             _caloriesCard(context),
             SectionCard(
               children: [
@@ -214,18 +209,14 @@ class _NutrientGoalsScreenState extends State<NutrientGoalsScreen> {
           ),
           onChanged: (_) => setState(() {}),
         ),
-        const SizedBox(height: Spacing.small),
-        NoteText(
-          bmr == null
-              ? 'Fill in your body details to see how much energy you use '
-                    'in a day. The limit also sets the usual amounts of fat, '
-                    'carbs and sugars.'
-              : 'You use about ${kcal(bmr)} a day at rest, and '
-                    '${kcal(bmr * ActivityLevel.sedentary.factor)} to '
-                    '${kcal(bmr * ActivityLevel.active.factor)} with '
-                    'everyday activity. To lose weight slowly, eat about 300 '
-                    'to 500 kcal less.',
-        ),
+        // What the body uses, as a guide for the limit.
+        if (bmr != null) ...[
+          const SizedBox(height: Spacing.small),
+          NoteText(
+            'Used a day: ${kcal(bmr * ActivityLevel.sedentary.factor)} '
+            'to ${kcal(bmr * ActivityLevel.active.factor)}',
+          ),
+        ],
       ],
     );
   }

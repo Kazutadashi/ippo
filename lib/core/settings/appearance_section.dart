@@ -139,10 +139,6 @@ class AppearanceSection extends StatelessWidget {
         const SizedBox(height: 20),
         const FieldLabel('Accent color'),
         ColorCircleGrid(circles: swatches),
-        if (systemAccent != null) ...[
-          const SizedBox(height: 12),
-          const NoteText('The first color follows your phone.'),
-        ],
       ],
     );
   }

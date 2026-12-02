@@ -45,8 +45,6 @@ class LatelyCard extends StatelessWidget {
       color: muted,
       letterSpacing: 0.8,
     );
-    final hasUsual = trends.any((trend) => trend.usual != null);
-    final shownDay = isToday ? 'today' : 'this day';
     return Card(
       margin: EdgeInsets.zero,
       child: Padding(
@@ -88,13 +86,8 @@ class LatelyCard extends StatelessWidget {
             for (final trend in trends) _TrendRow(trend: trend),
             const SizedBox(height: 8),
             Text(
-              hasUsual
-                  ? 'The 7 days before $shownDay, against your usual (the 4 '
-                        'weeks before them). Logged on $daysLogged of those '
-                        '${trendRecentDays + trendUsualDays} days.'
-                  : 'Your usual shows here after about two weeks of '
-                        'logging. Logged on $daysLogged of the last '
-                        '${trendRecentDays + trendUsualDays} days.',
+              'Logged on $daysLogged of the last '
+              '${trendRecentDays + trendUsualDays} days',
               style: theme.textTheme.bodySmall?.copyWith(color: muted),
             ),
           ],

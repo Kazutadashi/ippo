@@ -185,7 +185,7 @@ class _ChooseFoodScreenState extends State<ChooseFoodScreen> {
                   ),
                   const SizedBox(height: 8),
                   if (foods.isEmpty && _search.trim().isEmpty)
-                    const NoteText('No foods yet. Tap New food to add one.'),
+                    const NoteText('No foods yet.'),
                   // Nothing found: offer to make it, with the name typed.
                   if (foods.isEmpty && _search.trim().isNotEmpty)
                     ListTile(
@@ -213,11 +213,6 @@ class _ChooseFoodScreenState extends State<ChooseFoodScreen> {
                                   _logOneServing(food, food.serving!),
                             ),
                       onTap: () => _logFood(food),
-                    ),
-                  if (foods.any((food) => food.serving != null))
-                    const NoteText(
-                      'Tap a food to choose the amount, or + to log one '
-                      'serving now.',
                     ),
                 ],
               ),

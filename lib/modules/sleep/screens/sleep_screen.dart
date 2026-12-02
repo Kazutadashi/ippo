@@ -508,7 +508,7 @@ class _LastNightCard extends StatelessWidget {
           title: isToday ? 'Last night' : 'The night before',
         ),
         if (slept == null)
-          const NoteText('Log the bedtime and the wake-up below to see it.')
+          const NoteText('Not logged yet.')
         else ...[
           // The hours slept, large: the moon is in the card's header.
           FittedBox(

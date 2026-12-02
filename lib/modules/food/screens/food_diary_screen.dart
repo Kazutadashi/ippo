@@ -281,14 +281,6 @@ class _FoodDiaryScreenState extends State<FoodDiaryScreen> with FollowsToday {
                 SectionCard(
                   children: [
                     const CardHeader(icon: Icons.restaurant, title: 'Eaten'),
-                    // Says how to change or remove a meal, which is
-                    // otherwise hidden. At the top, where the buttons
-                    // never cover it.
-                    if (entries.isNotEmpty)
-                      const NoteText(
-                        'Tap a meal to change it, or swipe it left to '
-                        'remove it.',
-                      ),
                     if (entries.isEmpty)
                       const NoteText('Nothing logged on this day.'),
                     // Tap a row to change it, or swipe it away to remove

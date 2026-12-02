@@ -84,7 +84,6 @@ class _FoodsScreenState extends State<FoodsScreen> {
                     onChanged: (text) => setState(() => _search = text),
                   ),
                   const SizedBox(height: 8),
-                  const NoteText('Tap a food to change or delete it.'),
                   if (foods.isEmpty)
                     const NoteText('No foods here yet.')
                   else

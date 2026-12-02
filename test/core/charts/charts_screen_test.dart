@@ -133,9 +133,6 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(home: ChartsScreen(appState: appState)),
     );
-    expect(
-      find.text('Charts show here once something is logged.'),
-      findsOneWidget,
-    );
+    expect(find.text('Nothing logged yet.'), findsOneWidget);
   });
 }

@@ -131,7 +131,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
       for (final module in allModules) ...module.dayGoals(appState, day),
     ];
     final isFull = isFullDay(goals);
-    final eventLog = appState.eventLog;
     final staleDevice = _staleDeviceNote(appState, now);
     final topInset = MediaQuery.paddingOf(context).top;
     // On a short screen (a phone on its side) a lower landscape, so the
@@ -229,16 +228,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Only for someone who has not logged anything yet:
-                            // where logging happens. It goes away by itself.
-                            if (eventLog != null &&
-                                eventLog.events.isEmpty) ...[
-                              const SizedBox(height: Spacing.small),
-                              const NoteText(
-                                'Log things in the tabs below. This page sums up your '
-                                'day.',
-                              ),
-                            ],
                             // Only when another device has not been heard from in a
                             // while, so missing entries are not a surprise.
                             if (staleDevice != null) ...[
@@ -246,8 +235,7 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                               NoteText(staleDevice),
                             ],
                             // Room between a note above and the tiles.
-                            if (staleDevice != null ||
-                                (eventLog != null && eventLog.events.isEmpty))
+                            if (staleDevice != null)
                               const SizedBox(height: tileGap),
                             // The week first, the wider view; then today, module by
                             // module.

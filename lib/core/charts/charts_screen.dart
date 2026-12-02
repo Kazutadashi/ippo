@@ -55,8 +55,7 @@ class ChartsScreen extends StatelessWidget {
               // Lately first: the last week against the weeks before, a
               // summary before the charts themselves.
               if (lately != null) lately,
-              if (groups.isEmpty)
-                const NoteText('Charts show here once something is logged.'),
+              if (groups.isEmpty) const NoteText('Nothing logged yet.'),
               for (final (module, charts) in groups) ...[
                 SectionCard(
                   children: [

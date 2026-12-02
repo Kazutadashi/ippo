@@ -222,8 +222,6 @@ class _NapFormScreenState extends State<NapFormScreen> {
                       : null,
                   onSelected: _setLength,
                 ),
-                const SizedBox(height: Spacing.small),
-                const NoteText('A length keeps the end and moves the start.'),
               ],
             ),
             if (widget.nap != null)
