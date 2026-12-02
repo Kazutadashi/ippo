@@ -12,7 +12,6 @@ import 'package:ippo/core/dates.dart';
 import 'package:ippo/core/storage/settings_file.dart';
 import 'package:ippo/core/today_screen.dart';
 import 'package:ippo/core/widgets/day_goals_bar.dart';
-import 'package:ippo/core/widgets/day_bar.dart';
 import 'package:ippo/core/widgets/info_tile.dart';
 import 'package:ippo/core/widgets/lately_card.dart';
 import 'package:ippo/core/widgets/week_grid.dart';
@@ -124,8 +123,8 @@ void main() {
     expect(find.text('–'), findsNWidgets(4));
     expect(find.text('No sets yet'), findsOneWidget);
     expect(find.byType(WeekGrid), findsNothing);
-    // Everything tappable is the gear, the Charts button, the day bar,
-    // the day goals bar, or a tile (which opens its tab).
+    // Everything tappable is an icon on the sky (Charts, Settings), the
+    // date, the goals card, or a tile (which opens its tab).
     bool isTappable(Widget widget) =>
         widget is ButtonStyleButton || widget is InkWell;
     final tappable = find.descendant(
@@ -136,22 +135,13 @@ void main() {
       of: find.byWidgetPredicate(
         (widget) =>
             widget is IconButton ||
-            widget is DayBar ||
+            widget is DayHeading ||
             widget is HomeTileCard ||
             widget is DayGoalsBar,
       ),
       matching: find.byWidgetPredicate(isTappable),
     );
-    // The Charts button: the button itself and what it is made of.
-    final charts = find.descendant(
-      of: find.widgetWithText(TextButton, 'Charts'),
-      matching: find.byWidgetPredicate(isTappable),
-      matchRoot: true,
-    );
-    expect(
-      tappable.evaluate().length,
-      expected.evaluate().length + charts.evaluate().length,
-    );
+    expect(tappable.evaluate().length, expected.evaluate().length);
   });
 
   testWidgets('Home shows what was logged today', (tester) async {
@@ -214,15 +204,10 @@ void main() {
       find.bySemanticsLabel('Show ${formatShortDate(today())}'),
       findsOneWidget,
     );
-    // The day bar now shows yesterday.
-    expect(
-      find.descendant(
-        of: find.byType(DayBar),
-        matching: find.text('Yesterday'),
-      ),
-      findsOneWidget,
-    );
-    expect(find.byTooltip('Go to today'), findsOneWidget);
+    // The heading now shows yesterday, with a way back to today.
+    expect(find.text('Looking back'), findsOneWidget);
+    expect(find.text(describeToday(yesterday)), findsOneWidget);
+    expect(find.text('Back to today'), findsOneWidget);
   });
 
   test('the greeting follows the time of day', () {

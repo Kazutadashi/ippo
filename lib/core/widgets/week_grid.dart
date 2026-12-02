@@ -31,7 +31,6 @@ class WeekGrid extends StatelessWidget {
     required this.day,
     required this.rows,
     required this.onDaySelected,
-    this.onOpenCharts,
   });
 
   /// The last of the seven days, in the right-hand column.
@@ -45,10 +44,6 @@ class WeekGrid extends StatelessWidget {
 
   /// Called with a day when its column is tapped, to show that day.
   final ValueChanged<DateTime> onDaySelected;
-
-  /// Opens the charts, from a button in the card's header: the week is a
-  /// small chart of the days, the charts show every day. Null for none.
-  final VoidCallback? onOpenCharts;
 
   @override
   Widget build(BuildContext context) {
@@ -66,29 +61,6 @@ class WeekGrid extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // A section title, with Charts as its text action, like a
-          // card header's.
-          SizedBox(
-            height: 40,
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Last 7 days',
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                if (onOpenCharts != null)
-                  TextButton(
-                    onPressed: onOpenCharts,
-                    child: const Text('Charts'),
-                  ),
-              ],
-            ),
-          ),
-          if (onOpenCharts == null) const SizedBox(height: 6),
           // The day shown has a soft column behind it, top to bottom,
           // as on the Habits grid, so it is easy to find.
           LayoutBuilder(

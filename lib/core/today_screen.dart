@@ -15,7 +15,6 @@ import 'dates.dart';
 import 'day_goals_screen.dart';
 import 'events/event_log.dart';
 import 'module.dart';
-import 'widgets/tab_app_bar.dart';
 import 'widgets/day_goals_bar.dart';
 import 'widgets/follows_today.dart';
 import 'widgets/info_tile.dart';
@@ -109,7 +108,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final appState = widget.appState;
     final now = DateTime.now();
     final day = shownDay;
@@ -161,7 +159,7 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                     SkyHeader(
                       phase: SkyPhase.of(now),
                       height: topInset + landscapeHeight + _landscapeGrowth,
-                      clearTop: topInset + 44,
+                      clearTop: topInset + 64,
                       // New mountains each day, the same all day long.
                       seed: SkyHeader.seedFor(today()),
                     ),
@@ -178,22 +176,41 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                         onPressed: () => _openDayGoals(day),
                       ),
                     ),
+                    // Everything about the day sits on the sky: the
+                    // greeting, the date (pressed, it picks another day),
+                    // and the app's places, Charts and Settings.
                     Positioned(
                       top: topInset + 2,
                       left: Spacing.screen,
                       right: Spacing.tight,
                       child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Expanded(
-                            child: Text(
-                              // On an earlier day, the heading says so.
-                              showsToday ? greetingFor(now) : 'Looking back',
-                              style: textTheme.titleLarge?.copyWith(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w500,
-                                shadows: _onLandscape,
-                              ),
+                            child: DayHeading(
+                              heading: showsToday
+                                  ? greetingFor(now)
+                                  : 'Looking back',
+                              day: day,
+                              showsToday: showsToday,
+                              onDayChanged: showDay,
                             ),
+                          ),
+                          // Only when another device has not been heard
+                          // from in a while, so missing entries are not a
+                          // surprise: a small warning that opens Settings.
+                          if (staleDevice != null)
+                            IconButton(
+                              tooltip: staleDevice,
+                              color: Colors.white,
+                              icon: const Icon(Icons.sync_problem),
+                              onPressed: widget.onOpenSettings,
+                            ),
+                          IconButton(
+                            tooltip: 'Charts',
+                            color: Colors.white,
+                            icon: const Icon(Icons.insights),
+                            onPressed: widget.onOpenCharts,
                           ),
                           IconButton(
                             tooltip: 'Settings',
@@ -216,28 +233,11 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                   child: Column(
                     key: _belowLandscape,
                     children: [
-                      // The date and the day bar, on the page as on every tab.
-                      SizedBox(
-                        height: 48,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: Spacing.tight),
-                          child: DayRow(day: day, onChanged: showDay),
-                        ),
-                      ),
                       Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                        padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            // Only when another device has not been heard from in a
-                            // while, so missing entries are not a surprise.
-                            if (staleDevice != null) ...[
-                              const SizedBox(height: Spacing.small),
-                              NoteText(staleDevice),
-                            ],
-                            // Room between a note above and the tiles.
-                            if (staleDevice != null)
-                              const SizedBox(height: tileGap),
                             // The week first, the wider view; then today, module by
                             // module.
                             if (weekRows.isNotEmpty) ...[
@@ -246,7 +246,6 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
                                 day: day,
                                 rows: weekRows,
                                 onDaySelected: showDay,
-                                onOpenCharts: widget.onOpenCharts,
                               ),
                               const SizedBox(height: tileGap),
                             ],
@@ -267,8 +266,8 @@ class _TodayScreenState extends State<TodayScreen> with FollowsToday {
 }
 
 /// How tall the landscape is under the status bar: room for the greeting
-/// on its sky, and the mountains below it.
-const double _landscapeHeight = 112;
+/// and the date on its sky, and the mountains and the goals card below.
+const double _landscapeHeight = 150;
 
 /// A screen shorter than this (a phone on its side) gets
 /// [_shortLandscapeHeight].
@@ -407,4 +406,107 @@ String greetingFor(DateTime moment) {
     return 'Good afternoon';
   }
   return 'Good evening';
+}
+
+/// The greeting (or "Looking back") and, under it, the date shown. The
+/// date is a button with a small arrow: it opens the calendar to look
+/// back at another day. Looking back, "Back to today" follows it.
+class DayHeading extends StatelessWidget {
+  /// Creates the heading.
+  const DayHeading({
+    super.key,
+    required this.heading,
+    required this.day,
+    required this.showsToday,
+    required this.onDayChanged,
+  });
+
+  /// The greeting, or "Looking back".
+  final String heading;
+
+  /// The day shown.
+  final DateTime day;
+
+  /// Whether [day] is today.
+  final bool showsToday;
+
+  /// Called with a day picked, or today.
+  final ValueChanged<DateTime> onDayChanged;
+
+  Future<void> _pickDay(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: day,
+      firstDate: DateTime(2000),
+      // Only days that have been: there is no data ahead.
+      lastDate: today(),
+    );
+    if (picked != null) {
+      onDayChanged(picked);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final dateStyle = textTheme.bodyMedium?.copyWith(
+      color: Colors.white,
+      shadows: _onLandscape,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Text(
+            heading,
+            style: textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w500,
+              shadows: _onLandscape,
+            ),
+          ),
+        ),
+        // A Wrap, so with very large text "Back to today" goes under the
+        // date rather than off the screen.
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Semantics(
+              button: true,
+              label: 'Pick a day, ${describeToday(day)} shown',
+              excludeSemantics: true,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: () => _pickDay(context),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(describeToday(day), style: dateStyle),
+                      ),
+                      const Icon(
+                        Icons.arrow_drop_down,
+                        color: Colors.white,
+                        shadows: _onLandscape,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (!showsToday) ...[
+              TextButton(
+                onPressed: () => onDayChanged(today()),
+                style: TextButton.styleFrom(foregroundColor: Colors.white),
+                child: const Text('Back to today'),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
 }

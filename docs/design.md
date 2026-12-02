@@ -121,12 +121,15 @@ little different every day, and the same all day long. The
 greeting and the gear sit on its sky, which is kept clear above the
 mountains. It is decoration: screen readers skip it.
 
-The landscape is **scenery only**: the greeting ("Good afternoon") and
-the gear sit on its clear sky, and nothing else is drawn on it, so no
-button needs a dark backing to be read. Under it, on the page, the date
-("Wednesday, 18 Nov") and the day bar sit in the same row as on every
-tab (`DayRow`; on a phone narrower than 400 the date is short: "Sat 21
-Nov"). Along the landscape's foot, where it fades into the page, a small
+The landscape carries **everything about the day**, so the page under
+it is only data: the greeting ("Good afternoon", or "Looking back" on
+an earlier day), under it the date with a small arrow (pressed, it
+opens the calendar to look back; "Back to today" follows it while
+looking back), and at the right the Charts and Settings icons, white.
+A small warning icon joins them only when another device has not
+synced for more than a day; pressed, it opens Settings, and its
+tooltip says which device. There is no day bar on Home: pressing a day
+in the week table shows that day. Along the landscape's foot, where it fades into the page, a small
 **goals card** (`DayGoalsBar`): one ring per goal that counts that day
 (the calorie limit, every habit due, the exercise, steps, sleep; see
 `IppoModule.dayGoals`), the goal's icon inside, filling as it gets
@@ -163,9 +166,9 @@ row with its unit), and nothing is shown just because it can
 be. A number that needs explaining, or that does not help decide
 anything today, does not belong on Home.
 
-- **The week grid** ("Last 7 days", `WeekGrid`): a table on the page,
-  not in a card, under a semibold "Last 7 days" with a text **Charts**
-  action at the right. The days across the
+- **The week grid** (`WeekGrid`): a table on the page, not in a card,
+  with no title of its own (its day letters head it). The days across
+  the
   top, the day shown in the accent color with a soft column behind
   it, and one row per module, named with
   its unit on the left ("Habits (%)", "Food (kcal)", "Exercises",
