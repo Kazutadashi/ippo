@@ -183,7 +183,13 @@ void main() {
 
       final read = (await actions.createHabit('Read')).id;
       final stretch = (await actions.createHabit('Stretch')).id;
-      await actions.createHabit('Study');
+      final study = (await actions.createHabit('Study')).id;
+      // The habits are made today, after these days: a mark early in
+      // the month says they were kept already then (a habit counts from
+      // the day it was made or first marked).
+      for (final id in [read, stretch, study]) {
+        await actions.recordDay(id, '2026-11-01', done: false);
+      }
       await actions.recordDay(read, day, done: true);
       await actions.recordDay(read, '2026-11-16', done: true);
       await actions.recordDay(read, '2026-11-15', done: true);

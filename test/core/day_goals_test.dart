@@ -108,6 +108,9 @@ void main() {
       final actions = HabitActions(appState);
       final read = await actions.createHabit('Read 10 pages');
       final walk = await actions.createHabit('Walk');
+      // Made today, so marked earlier to count on Monday (a habit counts
+      // from the day it was made or first marked).
+      await actions.recordDay(walk.id, goalDate, done: false);
       await actions.recordDay(read.id, mondayDate, done: true);
       var goal = const HabitsModule().dayGoals(appState, monday).single;
       expect(goal.progress, 0.5);
@@ -115,6 +118,17 @@ void main() {
 
       await actions.recordDay(walk.id, mondayDate, done: true);
       goal = const HabitsModule().dayGoals(appState, monday).single;
+      expect(goal.isMet, isTrue);
+    });
+
+    test('a habit made today does not count on the days before', () async {
+      final actions = HabitActions(appState);
+      final old = await actions.createHabit('Read 10 pages');
+      await actions.recordDay(old.id, mondayDate, done: true);
+      // Made today, never marked: Monday stays full.
+      await actions.createHabit('Stretch');
+      final goal = const HabitsModule().dayGoals(appState, monday).single;
+      expect(goal.status, '1 of 1');
       expect(goal.isMet, isTrue);
     });
 

@@ -159,6 +159,19 @@ class HabitLog {
     return done < frequency.times;
   }
 
+  /// Whether [habit] existed on [date] (`YYYY-MM-DD`): made on or
+  /// before it, or marked on or before it (a habit made today can be
+  /// marked for the days before). Before that, it is neither due nor
+  /// missed, so adding a habit never changes how past days look.
+  bool existsOn(Habit habit, String date) {
+    final created = habit.createdDate;
+    final firstMarked = _firstMarkedDate[habit.id];
+    // Dates as YYYY-MM-DD sort as text.
+    return created == null ||
+        created.compareTo(date) <= 0 ||
+        (firstMarked != null && firstMarked.compareTo(date) <= 0);
+  }
+
   /// Whether [date] (`YYYY-MM-DD`) is covered by [habit]'s frequency:
   /// the chain held around it, so a ✗ there did no harm. See
   /// [HabitFrequency.coversDay].

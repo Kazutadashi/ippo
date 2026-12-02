@@ -35,6 +35,7 @@ class Habit {
     required this.isDeleted,
     this.frequency = HabitFrequency.everyDay,
     this.description,
+    this.createdDate,
   });
 
   /// Reads a habit from its collected events. Returns null if the data is
@@ -58,8 +59,13 @@ class Habit {
       isDeleted: record.isDeleted,
       frequency: HabitFrequency.fromJson(record.fields['frequency']),
       description: _descriptionFrom(record.fields['description']),
+      createdDate: formatDate(currentDay(record.createdAtUtc.toLocal())),
     );
   }
+
+  /// The day (`YYYY-MM-DD`) the habit was made on, as lived where it
+  /// was made; null when not known.
+  final String? createdDate;
 
   /// The habit's id.
   final String id;

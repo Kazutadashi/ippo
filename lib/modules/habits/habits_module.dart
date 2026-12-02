@@ -180,13 +180,14 @@ double? _percentIfMarked(HabitLog log, List<Habit> habits, String date) {
 int _doneOn(HabitLog log, List<Habit> habits, String date) =>
     habits.where((habit) => log.markOn(habit.id, date) == DayMark.done).length;
 
-/// How many of [habits] count on [date]: those due that day, and any
-/// done although not due. A habit waiting for its next turn does not
-/// count, so it never looks missed.
+/// How many of [habits] count on [date]: those due that day (and made
+/// by then, see `HabitLog.existsOn`), and any done although not due. A
+/// habit waiting for its next turn, or not made yet, does not count, so
+/// it never looks missed.
 int _countingOn(HabitLog log, List<Habit> habits, String date) => habits
     .where(
       (habit) =>
-          log.isDueOn(habit, date) ||
+          (log.existsOn(habit, date) && log.isDueOn(habit, date)) ||
           log.markOn(habit.id, date) == DayMark.done,
     )
     .length;
