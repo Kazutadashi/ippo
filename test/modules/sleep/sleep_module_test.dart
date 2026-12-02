@@ -74,9 +74,7 @@ void main() {
     await wokeUp(monday, const ClockTime(7, 0));
     await wentToBed(monday, const ClockTime(1, 0), const ClockTime(7, 0));
 
-    final file = File(
-      '${dataFolder.path}/events/${appState.settings!.deviceId}.jsonl',
-    );
+    final file = File('${dataFolder.path}/events/events.jsonl');
     final event =
         jsonDecode(file.readAsLinesSync().last) as Map<String, Object?>;
     expect(event['module'], 'sleep');

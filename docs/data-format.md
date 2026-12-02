@@ -39,8 +39,10 @@ This has a few useful effects:
 
 - **Nothing is ever overwritten.** Fixing a mistake adds a new event;
   the old one stays. Your full history is always there.
-- **Syncing is safe.** Each device only adds to its own file, so sync
-  tools never see two devices change the same file.
+- **Syncing loses nothing.** Every device adds to the same two files.
+  If two devices write before the sync tool catches up, it keeps one
+  version and saves the other as a conflict copy; readers read both,
+  and the app gathers the copy back in.
 - **The data is easy to analyze.** Each line is one plain JSON record,
   and the file is a complete, dated history.
 
@@ -66,56 +68,73 @@ inside it. The layout is:
 
 ```
 <data folder>/
-├── README.txt                                       what these files are
+├── README.txt                        what these files are
 ├── events/
-│   ├── 019a8f3c-0000-7000-8000-000000000001.jsonl   one file per device
-│   └── 019a8f3c-0000-7000-8000-000000000002.jsonl
+│   ├── events.jsonl                  everything but the food list
+│   └── foods.jsonl                   the food list, shareable
 └── backups/
     ├── 019a8f3c-0000-7000-8000-000000000001/
-    │   ├── 2026-10-01.jsonl                         monthly snapshots
-    │   └── 2026-11-01.jsonl
-    └── manual-2026-11-19-080530/                    "Back up now"
-        ├── 019a8f3c-0000-7000-8000-000000000001.jsonl
-        └── 019a8f3c-0000-7000-8000-000000000002.jsonl
+    │   ├── 2026-11-01-events.jsonl   monthly snapshots, by device
+    │   └── 2026-11-01-foods.jsonl
+    ├── gathered-2026-12-01-093005/   files the app gathered in
+    │   └── 019a8f3c-…-000000000002.jsonl
+    └── manual-2026-11-19-080530/     "Back up now"
+        ├── events.jsonl
+        └── foods.jsonl
 ```
 
-### `events/<device id>.jsonl`
+### `events/events.jsonl` and `events/foods.jsonl`
 
-Each device (each install of the app) writes to exactly one file, named
-after its **device id**. The device id is random and created once, when
-the app is first set up. It is not the device's name: two phones can
-both be called "my-phone", but their ids never clash.
+All the data is in these two files, which **every device shares**:
 
-- A device **only appends** to its own file. It never changes or removes
-  existing lines, and never writes to another device's file (except
-  when you restore a backup, which only appends that device's own
-  lines back: see `backups/manual-…` below). "Clear all data" is the
-  only thing that deletes event files, after a backup.
-- A device **reads every file** in `events/`, so it sees the data from
-  all your devices.
+- `foods.jsonl` holds the **food list**: `food_created`,
+  `food_changed`, `food_deleted` and `food_restored` (see "Module:
+  food"). It is kept apart so it can be shared: someone else can copy
+  it into their own `events/` folder, and the app gathers its foods in.
+  A diary entry never depends on it, since each keeps its own copy of
+  the food's values.
+- `events.jsonl` holds **everything else**.
+
+- Every device **only appends** to the two files. Nothing already in
+  them is changed or removed. "Clear all data" is the only thing that
+  deletes them, after a backup.
+- Each event says which device wrote it (`device_id`, a random id made
+  once per install, and `device_name`), so the files still tell the
+  devices apart.
 - Each file is **one continuous log for all time**. It is never split
   by month or year. To take your data elsewhere, copy the `events/`
   folder.
-- If you reinstall the app, the new install gets a new device id and a
-  new file. The old file is still read, so no history is lost.
 
-A file grows by roughly 5 MB per year of daily use, so size is not a
-concern.
+The two files grow by roughly 5 MB per year of daily use, so size is
+not a concern.
 
-### `backups/<device id>/<YYYY-MM-DD>.jsonl`
+**Any other file in `events/`** is gathered in: a sync tool's conflict
+copy, or a file of the earlier layout, when each device wrote its own
+`events/<device id>.jsonl`. The app appends the events the two files
+lack (by `id`, the food list to `foods.jsonl`), copies the whole file
+to `backups/gathered-<date>-<time>/`, and only then removes it from
+`events/`. Lines that are not events stay in that copy. Hidden files
+(starting with `.`, a sync tool's unfinished downloads) are left
+alone. A reader that does not gather (such as the Python package)
+simply reads every file, which gives the same events.
 
-Once a month, the first time the app runs in a new month, it copies its
-own event file into `backups/`. The file name is the date of the copy.
+### `backups/<device id>/<YYYY-MM-DD>-<file>`
 
-Backups are only a safety net. **The app never reads them.** If an
-event file is ever damaged, you can restore it from the latest backup by
+Once a month, the first time the app runs in a new month, each device
+copies the two data files into its own folder in `backups/`, named by
+the date of the copy. (Backups from the earlier layout are named
+`<YYYY-MM-DD>.jsonl` and hold that device's own file.)
+
+Backups are only a safety net. **The app never reads them.** If a data
+file is ever damaged, you can restore it from the latest backup by
 hand. Backups contain events that are also in `events/`, so do not load
 both into an analysis, or you will count things twice.
 
 ### `backups/manual-<YYYY-MM-DD>-<HHMMSS>/`
 
-"Back up now" in Settings copies **every** event file, from every
-device, into a new folder named by the local date and time. "Clear all
+"Back up now" in Settings copies **every** file in `events/` (the two
+data files, and any conflict copy not gathered yet) into a new folder
+named by the local date and time. "Clear all
 data" makes one of these first, then deletes the event files.
 
 "Restore a backup" in Settings lists these folders, newest first, and
@@ -127,11 +146,9 @@ the second time. Everything (habits, foods, meals, sets, sleep, settings
 written as events) comes back, because it is all events. Lines that
 cannot be read stay in the backup and are not copied.
 
-Restoring appends to other devices' files too. That is the one time a
-device writes to a file that is not its own; it only adds lines the
-other device already wrote once. If that device writes at the same
-moment, the sync tool may make a conflict copy; readers read those too
-and remove duplicates by id, so nothing is lost.
+A backup made in the earlier layout (one file per device) is restored
+the same way, into a file of that name, which the app then gathers into
+the two data files.
 
 ### `README.txt`
 
@@ -319,8 +336,8 @@ about events dated in the future.
 
 ### Last seen
 
-For each device, the app shows the latest `recorded_at` it has read from
-that device's file. This tells you whether sync has caught up. For
+For each device, the app shows the latest `recorded_at` of the events
+that device wrote. This tells you whether sync has caught up. For
 example, if your phone's last event is from yesterday but you logged
 something on it this morning, the sync has not finished yet.
 

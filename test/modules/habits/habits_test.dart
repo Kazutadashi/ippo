@@ -58,9 +58,7 @@ void main() {
     test('a new habit is a yes/no habit, once a day', () async {
       await actions.createHabit(' Read 10 pages ');
 
-      final file = File(
-        '${dataFolder.path}/events/${appState.settings!.deviceId}.jsonl',
-      );
+      final file = File('${dataFolder.path}/events/events.jsonl');
       final event =
           jsonDecode(file.readAsLinesSync().last) as Map<String, Object?>;
       expect(event['module'], 'habits');

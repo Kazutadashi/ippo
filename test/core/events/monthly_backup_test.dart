@@ -41,34 +41,45 @@ void main() {
     expect(backupNames(), isEmpty);
   });
 
-  test('the first time in a month, the event file is copied', () async {
-    await dataFolder.appendToTextFile('events/$deviceId.jsonl', 'a\nb\n');
+  test('the first time in a month, both data files are copied', () async {
+    await dataFolder.appendToTextFile('events/events.jsonl', 'a\nb\n');
+    await dataFolder.appendToTextFile('events/foods.jsonl', 'f\n');
 
     expect(await backUp(DateTime(2026, 11, 18)), isTrue);
 
-    expect(backupNames(), ['2026-11-18.jsonl']);
-    final copy = File('${folder.path}/backups/$deviceId/2026-11-18.jsonl');
+    expect(backupNames(), [
+      '2026-11-18-events.jsonl',
+      '2026-11-18-foods.jsonl',
+    ]);
+    final copy = File(
+      '${folder.path}/backups/$deviceId/2026-11-18-events.jsonl',
+    );
     expect(copy.readAsStringSync(), 'a\nb\n');
   });
 
   test('only one backup a month, then one in the next month', () async {
-    await dataFolder.appendToTextFile('events/$deviceId.jsonl', 'a\n');
+    await dataFolder.appendToTextFile('events/events.jsonl', 'a\n');
 
     expect(await backUp(DateTime(2026, 11, 18)), isTrue);
-    await dataFolder.appendToTextFile('events/$deviceId.jsonl', 'b\n');
+    await dataFolder.appendToTextFile('events/events.jsonl', 'b\n');
     expect(await backUp(DateTime(2026, 11, 30)), isFalse);
     expect(await backUp(DateTime(2026, 12, 1)), isTrue);
 
-    expect(backupNames(), ['2026-11-18.jsonl', '2026-12-01.jsonl']);
+    expect(backupNames(), [
+      '2026-11-18-events.jsonl',
+      '2026-12-01-events.jsonl',
+    ]);
     // A backup is never changed after it is made.
-    final first = File('${folder.path}/backups/$deviceId/2026-11-18.jsonl');
+    final first = File(
+      '${folder.path}/backups/$deviceId/2026-11-18-events.jsonl',
+    );
     expect(first.readAsStringSync(), 'a\n');
   });
 
   test('backups are not read as events', () async {
-    await dataFolder.appendToTextFile('events/$deviceId.jsonl', 'a\n');
+    await dataFolder.appendToTextFile('events/events.jsonl', 'a\n');
     await backUp(DateTime(2026, 11, 18));
 
-    expect(await dataFolder.listFileNames('events'), ['$deviceId.jsonl']);
+    expect(await dataFolder.listFileNames('events'), ['events.jsonl']);
   });
 }

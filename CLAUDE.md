@@ -69,15 +69,20 @@ License: GPL-3.0-or-later (`LICENSE`). Every source file starts with an
   data folder the user picks in settings. It must work with any folder;
   never hard-code paths. Syncing between devices is the user's job
   (for example Syncthing, or a NAS's own sync app).
-- **Append-only event log, one file per device**:
-  `<data folder>/events/<device id>.jsonl`. The device id is random,
-  generated once per install (names can collide; ids cannot). A device
-  only ever writes its own file and reads all of them. This avoids sync
-  conflicts. Each file is one continuous log for all time (no monthly
-  splitting), so users can copy it over USB and load it directly.
-- Monthly snapshots of the device's own file go to
-  `<data folder>/backups/`. The app never reads them; they are only a
-  safety net.
+- **Append-only event log in two shared files** (the owner's choice,
+  2026-12-01, replacing one file per device): `<data folder>/events/
+  foods.jsonl` holds the food list (food_created/changed/deleted/
+  restored), shareable with others; `events/events.jsonl` holds
+  everything else. Every device appends to both. Each event still
+  carries a random device id (generated once per install; names can
+  collide, ids cannot). A sync tool's conflict copy, or an older
+  per-device file, is gathered in on load: missing events appended,
+  the original copied to `backups/gathered-…/`, then removed from
+  `events/` (`lib/core/events/event_files.dart`). Each file is one
+  continuous log for all time (no monthly splitting).
+- Monthly snapshots of the two files go to
+  `<data folder>/backups/<device id>/`. The app never reads them; they
+  are only a safety net.
 - Merging is a union of all events, deduplicated by event id. Readers
   also pick up sync-tool conflict copies, ignore hidden files, skip
   unparsable lines (warning the user, never changing the file), and
@@ -111,9 +116,11 @@ environment variables, device names, habits, foods, workouts, schedules,
 or details of their hardware, OS, or sync setup. Paths are always chosen
 by the user at runtime or built from platform APIs, never written out.
 (Git commit author info is fine and not covered by this rule. The one
-other exception is the app id, `io.github.kazutadashi.ippo` in
-`android/app/build.gradle.kts` and `linux/CMakeLists.txt`: based on the
-project's public GitHub address, by the owner's choice, because an app
-id can never change once released. Use it nowhere else.)
+other exceptions, both by the owner's choice: the app id,
+`io.github.kazutadashi.ippo` in `android/app/build.gradle.kts` and
+`linux/CMakeLists.txt`, based on the project's public GitHub address,
+because an app id can never change once released (use it nowhere
+else); and the owner's own food list in `foods/foods.jsonl`, shared
+for others to use, written without device names or ids.)
 Examples, defaults, tests, and sample data use generic placeholders (`my-phone`, `/path/to/data`, "Read 10 pages"). The owner's
 own configuration lives only in their data folder, never in the code.

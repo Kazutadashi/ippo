@@ -3,11 +3,13 @@
 
     python -m ippo summary /path/to/data
     python -m ippo export /path/to/data /path/to/export-folder
+    python -m ippo share-foods /path/to/data /path/to/foods.jsonl
 """
 
 import argparse
 
 from .data import load
+from .shared_foods import write_shared_foods
 
 
 def main():
@@ -24,10 +26,20 @@ def main():
     export.add_argument("folder", help="the data folder (the one holding events/)")
     export.add_argument("out", help="the folder to write the files into")
     export.add_argument("--no-parquet", action="store_true", help="write CSV only")
+    share = commands.add_parser(
+        "share-foods",
+        help="write your food list as one foods.jsonl to share: each food as it is "
+        "now, without device names, ids or times",
+    )
+    share.add_argument("folder", help="the data folder (the one holding events/)")
+    share.add_argument("out", help="the file to write, such as foods.jsonl")
     arguments = parser.parse_args()
 
     data = load(arguments.folder)
     print(data.summary())
+    if arguments.command == "share-foods":
+        count = write_shared_foods(data.events, arguments.out)
+        print(f"wrote {count} foods to {arguments.out}")
     if arguments.command == "export":
         parquet = False if arguments.no_parquet else None
         for path in data.export(arguments.out, parquet=parquet):

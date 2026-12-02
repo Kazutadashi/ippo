@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dates.dart';
 import 'demo/demo_plan.dart';
 import 'events/event.dart';
+import 'events/event_files.dart';
 import 'events/event_log.dart';
 import 'events/event_log_reader.dart';
 import 'events/backup_and_clear.dart';
@@ -244,8 +245,10 @@ class AppState extends ChangeNotifier {
     await reloadEvents();
   }
 
-  /// Reads all event files again, for example after a sync. Also makes
-  /// this month's backup, the first time each month.
+  /// Reads the data again, for example after a sync: first gathers any
+  /// conflict copy or older per-device file into the two data files
+  /// (see `gatherEventFiles`), then reads them. Also makes this month's
+  /// backup, the first time each month.
   Future<void> reloadEvents() async {
     _timeZone = await readSystemTimeZone();
     final dataFolder = _dataFolder;
@@ -253,6 +256,7 @@ class AppState extends ChangeNotifier {
       return;
     }
     try {
+      await gatherEventFiles(dataFolder, DateTime.now());
       _eventLog = await readEventLog(dataFolder);
       _clearFolderProblem();
     } on DataFolderException catch (error) {

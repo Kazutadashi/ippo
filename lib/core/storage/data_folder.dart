@@ -11,8 +11,10 @@
 /// read a file, append to a file, delete a file, and measure how much
 /// room files take. There is deliberately no way to
 /// rename or overwrite a file, because Ippo's data is append-only.
-/// Deleting is used for one thing only: "Clear all data" in Settings,
-/// which the user confirms, and which makes a full backup first.
+/// Deleting is used for two things only, each after a copy is made in
+/// `backups/`: "Clear all data" in Settings, which the user confirms,
+/// and gathering a sync tool's conflict copy (or an older per-device
+/// file) into the two data files (see `gatherEventFiles`).
 library;
 
 /// The folder the user picked for their Ippo data.
@@ -51,7 +53,9 @@ abstract class DataFolder {
 
   /// Deletes the file at [filePath]. Never deletes a folder.
   ///
-  /// Only "Clear all data" uses this (see `clearAllEvents`). Does nothing
+  /// Only "Clear all data" (see `clearAllEvents`) and gathering stray
+  /// event files (see `gatherEventFiles`) use this, each after copying
+  /// the file to `backups/`. Does nothing
   /// if the file does not exist. Throws [DataFolderException] if it
   /// cannot be deleted.
   Future<void> deleteFile(String filePath);

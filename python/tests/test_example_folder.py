@@ -41,7 +41,7 @@ class ReadingTest(unittest.TestCase):
 
     def test_the_cut_off_line_is_reported(self):
         [problem] = self.data.problems
-        self.assertEqual(problem.file, "019c0000-0000-7000-8000-00000000b002.jsonl")
+        self.assertEqual(problem.file, "events.jsonl")
         self.assertEqual(problem.reason, "not valid JSON")
 
     def test_newer_and_future_events_are_counted(self):
@@ -427,3 +427,23 @@ class EmptyFolderTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SharedFoodsTest(unittest.TestCase):
+    def test_the_shared_list_has_each_food_once_and_nothing_personal(self):
+        from ippo.shared_foods import SHARED_DEVICE_ID, shared_food_lines
+
+        data = ippo.load(EXAMPLE, now=NOW)
+        lines = shared_food_lines(data.events, now=NOW)
+        events = [json.loads(line) for line in lines]
+        self.assertEqual(len(events), len(data.foods().query("not deleted")))
+        for event in events:
+            self.assertEqual(event["type"], "food_created")
+            self.assertEqual(event["device_id"], SHARED_DEVICE_ID)
+            self.assertNotIn("my-phone", json.dumps(event))
+            self.assertIn("name", event["data"])
+        # The ids are the foods' own, so sharing twice adds nothing twice.
+        self.assertEqual(
+            {event["id"] for event in events},
+            set(data.foods().query("not deleted")["food_id"]),
+        )

@@ -1,21 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Writing new events to this device's own event file.
+/// Writing new events to the two data files.
 library;
 
 import '../build_info.dart';
 import '../storage/data_folder.dart';
 import 'event.dart';
+import 'event_files.dart';
 import 'event_log_reader.dart';
 import 'timestamp.dart';
 import 'uuid_v7.dart';
 
-/// Adds new events to the end of this device's event file,
-/// `events/<device id>.jsonl`.
+/// Adds new events to the end of the data files every device shares:
+/// `events/foods.jsonl` for the food list, `events/events.jsonl` for
+/// everything else (see `event_files.dart`).
 ///
-/// A device only ever writes to its own file, so sync tools never see two
-/// devices change the same file. This class never changes or removes
-/// anything already in the file.
+/// If two devices write before their sync tool catches up, the tool
+/// keeps one file and saves the other as a conflict copy; the copy is
+/// gathered back in by `gatherEventFiles`, so nothing is lost. This class
+/// never changes or removes anything already in a file.
 class EventWriter {
   /// Creates a writer for the device with [deviceId] and [deviceName].
   ///
@@ -37,7 +40,7 @@ class EventWriter {
   /// Where the events are written.
   final DataFolder dataFolder;
 
-  /// This device's id. It is also the event file's name.
+  /// This device's id, stored in each event.
   final String deviceId;
 
   /// This device's name, stored in each event for display.
@@ -58,12 +61,14 @@ class EventWriter {
   // of the file before either has written.
   Future<void> _previousWrite = Future<void>.value();
 
-  // Whether we already made sure the file ends with a newline. We only
-  // need to check once: after that, every line we write ends with one.
-  bool _hasCheckedFileEnding = false;
+  // The files already checked for ending with a newline. Each is only
+  // checked once: after that, every line we write ends with one.
+  final Set<String> _checkedFiles = {};
 
-  /// The path of this device's event file inside the data folder.
-  String get filePath => '$eventsFolderName/$deviceId.jsonl';
+  /// The path inside the data folder of the file an event of [module]
+  /// and [type] is written to.
+  String filePathFor(String module, String type) =>
+      '$eventsFolderName/${eventFileFor(module, type)}';
 
   /// Creates an event and appends it to this device's file.
   ///
@@ -119,22 +124,22 @@ class EventWriter {
   }
 
   Future<void> _appendEvent(Event event) async {
+    final filePath = filePathFor(event.module, event.type);
     var text = '${event.toJsonLine()}\n';
-    if (!_hasCheckedFileEnding) {
-      if (await _fileEndsWithoutNewline()) {
+    if (_checkedFiles.add(filePath)) {
+      if (await _fileEndsWithoutNewline(filePath)) {
         // The app was probably stopped in the middle of a write. Start on
         // a fresh line so the damaged line stays separate; readers skip
         // it and tell the user.
         text = '\n$text';
       }
-      _hasCheckedFileEnding = true;
     }
     await dataFolder.appendToTextFile(filePath, text);
   }
 
-  Future<bool> _fileEndsWithoutNewline() async {
+  Future<bool> _fileEndsWithoutNewline(String filePath) async {
     final fileNames = await dataFolder.listFileNames(eventsFolderName);
-    if (!fileNames.contains('$deviceId.jsonl')) {
+    if (!fileNames.contains(filePath.split('/').last)) {
       return false;
     }
     final existingText = await dataFolder.readTextFile(filePath);

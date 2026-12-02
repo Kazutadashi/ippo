@@ -107,6 +107,19 @@ midnight, so a bedtime of 01:00 the next morning is `25.0`.
 
 Each docstring explains its table in detail: `help(ippo.food.food_days)`.
 
+## Share your food list
+
+```
+python -m ippo share-foods /path/to/data foods.jsonl
+```
+
+writes your foods, each as it is now (name, unit, label values, serving,
+ingredients), as one `foods.jsonl` for someone else to copy into their
+own `events/` folder: the app gathers the foods in. No device names or
+ids, no times you made or changed them, and no deleted foods go into it.
+Each food keeps its own id, so the same list shared twice adds nothing
+twice.
+
 ## Export: for any other program
 
 ```

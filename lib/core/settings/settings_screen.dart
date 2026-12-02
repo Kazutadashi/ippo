@@ -272,8 +272,8 @@ class _ThisDeviceSection extends StatelessWidget {
         InfoText(label: 'Name', text: settings.deviceName),
         const SizedBox(height: 12),
         InfoText(
-          label: 'Event file',
-          text: 'events/${settings.deviceId}.jsonl',
+          label: 'Device id',
+          text: settings.deviceId,
           isSelectable: true,
           isSmallPrint: true,
         ),

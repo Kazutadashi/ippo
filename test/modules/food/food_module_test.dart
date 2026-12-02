@@ -107,9 +107,7 @@ void main() {
       amount: 100,
     );
 
-    final file = File(
-      '${dataFolder.path}/events/${appState.settings!.deviceId}.jsonl',
-    );
+    final file = File('${dataFolder.path}/events/events.jsonl');
     final lastLine = file.readAsLinesSync().last;
     final event = jsonDecode(lastLine) as Map<String, Object?>;
     expect(event['module'], 'food');
@@ -370,9 +368,7 @@ void main() {
         unitName: 'chips',
       );
 
-      final file = File(
-        '${dataFolder.path}/events/${appState.settings!.deviceId}.jsonl',
-      );
+      final file = File('${dataFolder.path}/events/events.jsonl');
       final data =
           (jsonDecode(file.readAsLinesSync().last)
                   as Map<String, Object?>)['data']

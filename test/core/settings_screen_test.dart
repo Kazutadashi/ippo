@@ -52,7 +52,7 @@ void main() {
 
     expect(find.text('Name'), findsOneWidget);
     expect(find.text('my-desktop'), findsOneWidget);
-    expect(find.text('Event file'), findsOneWidget);
+    expect(find.text('Device id'), findsOneWidget);
     // The name is not a text field until Edit is tapped.
     expect(find.widgetWithText(TextField, 'my-desktop'), findsNothing);
   });

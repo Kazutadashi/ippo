@@ -49,7 +49,8 @@ import java.util.concurrent.Executors
  * - `appendText(folderUri, path, text)`: adds `text` to the end of the file,
  *   creating the file and its parent folders if needed.
  * - `deleteFile(folderUri, path)`: deletes one file (never a folder). Only
- *   "Clear all data" in Settings uses it, after making a full backup.
+ *   "Clear all data" in Settings, and gathering a sync conflict copy into
+ *   the two data files, use it, each after copying the file to backups.
  * - `sizeInBytes(folderUri, path)`: how many bytes the file at `path`
  *   takes, or all files inside the folder at `path` and its sub-folders.
  *   Hidden files and folders (a sync tool's own) are left out. 0 if

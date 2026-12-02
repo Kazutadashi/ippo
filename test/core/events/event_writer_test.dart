@@ -27,7 +27,7 @@ void main() {
   );
 
   String eventFileText() =>
-      File('${temporaryFolder.path}/events/$phoneId.jsonl').readAsStringSync();
+      File('${temporaryFolder.path}/events/events.jsonl').readAsStringSync();
 
   setUp(() {
     temporaryFolder = Directory.systemTemp.createTempSync('ippo_test_');
@@ -39,7 +39,7 @@ void main() {
     temporaryFolder.deleteSync(recursive: true);
   });
 
-  test('writes one line per event to events/<device id>.jsonl', () async {
+  test('writes one line per event to events/events.jsonl', () async {
     final writer = makeWriter();
     await writer.write(module: 'habits', type: 'a', data: {});
     await writer.write(module: 'habits', type: 'b', data: {});
@@ -47,7 +47,19 @@ void main() {
     final lines = eventFileText().split('\n');
     expect(lines, hasLength(3)); // two lines, then the empty text after \n
     expect(lines.last, isEmpty);
-    expect(writer.filePath, 'events/$phoneId.jsonl');
+    expect(writer.filePathFor('habits', 'a'), 'events/events.jsonl');
+  });
+
+  test('the food list goes to events/foods.jsonl, meals do not', () async {
+    final writer = makeWriter();
+    await writer.write(module: 'food', type: 'food_created', data: {});
+    await writer.write(module: 'food', type: 'food_entry_recorded', data: {});
+
+    final foods = File('${temporaryFolder.path}/events/foods.jsonl')
+        .readAsStringSync();
+    expect(foods, contains('"food_created"'));
+    expect(foods, isNot(contains('food_entry_recorded')));
+    expect(eventFileText(), contains('food_entry_recorded'));
   });
 
   test('each event records the app version and the time zone then', () async {
@@ -114,7 +126,7 @@ void main() {
     // Simulate the app being stopped in the middle of an earlier write.
     final eventsFolder = Directory('${temporaryFolder.path}/events')
       ..createSync();
-    File('${eventsFolder.path}/$phoneId.jsonl')
+    File('${eventsFolder.path}/events.jsonl')
         .writeAsStringSync('{"format_version":1,"id":"019a');
 
     await makeWriter().write(module: 'habits', type: 'a', data: {});
@@ -141,7 +153,7 @@ void main() {
     final original = eventFileText();
     final eventsPath = '${temporaryFolder.path}/events';
     File('$eventsPath/.syncthing.partial.tmp').writeAsStringSync('garbage');
-    File('$eventsPath/$phoneId.sync-conflict-20261117-120000-ABCDEFG.jsonl')
+    File('$eventsPath/events.sync-conflict-20261117-120000-ABCDEFG.jsonl')
         .writeAsStringSync(original);
 
     final log = await readEventLog(dataFolder, now: clock);

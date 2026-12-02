@@ -62,9 +62,7 @@ void main() {
 
   /// The last line of this device's event file, as JSON.
   Map<String, Object?> lastWrittenEvent() {
-    final file = File(
-      '${dataFolder.path}/events/${appState.settings!.deviceId}.jsonl',
-    );
+    final file = File('${dataFolder.path}/events/events.jsonl');
     return jsonDecode(file.readAsLinesSync().last) as Map<String, Object?>;
   }
 
