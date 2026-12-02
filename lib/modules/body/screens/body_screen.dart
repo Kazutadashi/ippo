@@ -296,19 +296,14 @@ class BodySettingsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SectionCard(
-      children: [
-        const CardHeader(title: 'Body and calories'),
-        FilledButton.tonalIcon(
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => BodyScreen(appState: appState),
-            ),
-          ),
-          icon: const Icon(Icons.tune),
-          label: const Text('Open'),
+    return SettingsRow(
+      title: 'Body and calories',
+      opensScreen: true,
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (context) => BodyScreen(appState: appState),
         ),
-      ],
+      ),
     );
   }
 }

@@ -79,16 +79,12 @@ class BackupSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FilledButton.tonalIcon(
-          onPressed: () => _backUp(context),
-          icon: const Icon(Icons.backup_outlined),
-          label: const Text('Back up now'),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: () => _restore(context),
-          icon: const Icon(Icons.settings_backup_restore),
-          label: const Text('Restore a backup'),
+        SettingsRow(title: 'Back up now', onTap: () => _backUp(context)),
+        const Divider(height: 1),
+        SettingsRow(
+          title: 'Restore a backup',
+          opensScreen: true,
+          onTap: () => _restore(context),
         ),
       ],
     );
@@ -152,11 +148,10 @@ class ClearDataSection extends StatelessWidget {
     if (appState.dataFolder == null) {
       return const NoteText('Choose a data folder first.');
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        DeleteButton(label: 'Clear all data', onPressed: () => _clear(context)),
-      ],
+    return SettingsRow(
+      title: 'Clear all data',
+      isDestructive: true,
+      onTap: () => _clear(context),
     );
   }
 }

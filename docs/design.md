@@ -451,6 +451,13 @@ top right (the module's list or a rare create: **Your foods**,
 
 ## 5. Lists
 
+**Settings** is grouped like the phone's own Settings
+(`SettingsGroup`, `SettingsRow`): a small title in the accent on the
+page, then one card of rows with hairlines between them. A row that
+opens a screen has a chevron; an action row (Back up now) has none; a
+destructive one (Clear all data) is red. No full-width buttons that
+only open another screen.
+
 - Each row has a **title** (the thing: "Cheezits", "14:00 – 14:45") and
   a **subtitle** with details: time first, then amount, side by side
   with a gap, never joined by "·". Leave out what is not known.

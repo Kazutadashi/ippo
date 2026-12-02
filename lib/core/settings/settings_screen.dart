@@ -39,92 +39,96 @@ class SettingsScreen extends StatelessWidget {
           children: [
             if (appState.errorMessage != null)
               _ErrorBanner(message: appState.errorMessage!),
-            SectionCard(
+            // Grouped like the phone's own Settings: a small title, then
+            // one card of rows.
+            SettingsGroup(
+              title: 'Data folder',
               children: [
-                const CardHeader(title: 'Data folder'),
-                const SizedBox(height: 4),
-                _DataFolderSection(appState: appState),
-              ],
-            ),
-            SectionCard(
-              children: [
-                const CardHeader(title: 'Back up and restore'),
-                const SizedBox(height: 4),
-                BackupSection(appState: appState),
-              ],
-            ),
-            // Cards that modules add, such as Food's body details.
-            if (appState.dataFolder != null) ..._moduleCards(),
-            SectionCard(
-              children: [
-                const CardHeader(title: 'Appearance'),
-                const SizedBox(height: 4),
-                AppearanceSection(appState: appState),
-              ],
-            ),
-            SectionCard(
-              children: [
-                const CardHeader(title: 'Example data'),
-                const SizedBox(height: 4),
-                _DemoSection(appState: appState),
-              ],
-            ),
-            SectionCard(
-              children: [
-                CardHeader(
-                  title: 'This device',
-                  action: appState.settings == null
-                      ? null
-                      : HeaderEditButton(
-                          onPressed: () => _renameDevice(context),
-                        ),
+                Padding(
+                  padding: const EdgeInsets.all(Spacing.medium),
+                  child: _DataFolderSection(appState: appState),
                 ),
-                const SizedBox(height: 4),
-                _ThisDeviceSection(appState: appState),
+                if (appState.dataFolder != null) ...[
+                  BackupSection(appState: appState),
+                  ClearDataSection(appState: appState),
+                ],
               ],
             ),
-            SectionCard(
+            // Rows that modules add, such as Food's body details.
+            if (appState.dataFolder != null && _moduleRows().isNotEmpty)
+              SettingsGroup(title: 'Body', children: _moduleRows()),
+            SettingsGroup(
+              title: 'Appearance',
               children: [
-                CardHeader(
-                  title: 'Devices',
-                  action: appState.dataFolder == null
-                      ? null
-                      : TextButton.icon(
-                          onPressed: appState.reloadEvents,
-                          icon: const Icon(Icons.refresh),
-                          label: const Text('Refresh'),
-                        ),
+                Padding(
+                  padding: const EdgeInsets.all(Spacing.medium),
+                  child: AppearanceSection(appState: appState),
                 ),
-                const SizedBox(height: 4),
-                DevicesSection(appState: appState),
               ],
             ),
-            // Like a SectionCard, but the whole card is one tap target.
-            Card(
-              margin: const EdgeInsets.only(top: Spacing.small),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: Spacing.medium,
-                  vertical: 4,
-                ),
-                leading: const Icon(Icons.info_outline),
-                title: const Text('About Ippo'),
-                subtitle: const Text('The name, the author and this version'),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (context) => const AboutScreen(),
+            SettingsGroup(
+              title: 'Devices',
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Spacing.medium,
+                    4,
+                    4,
+                    Spacing.medium,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CardHeader(
+                        title: 'This device',
+                        action: appState.settings == null
+                            ? null
+                            : HeaderEditButton(
+                                onPressed: () => _renameDevice(context),
+                              ),
+                      ),
+                      _ThisDeviceSection(appState: appState),
+                    ],
                   ),
                 ),
-              ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    Spacing.medium,
+                    4,
+                    4,
+                    Spacing.medium,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      CardHeader(
+                        title: 'All devices',
+                        action: appState.dataFolder == null
+                            ? null
+                            : TextButton(
+                                onPressed: appState.reloadEvents,
+                                child: const Text('Refresh'),
+                              ),
+                      ),
+                      DevicesSection(appState: appState),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            // Last, on its own: the one button that deletes everything.
-            SectionCard(
+            SettingsGroup(
+              title: 'More',
               children: [
-                const CardHeader(title: 'Clear all data'),
-                const SizedBox(height: 4),
-                ClearDataSection(appState: appState),
+                _DemoSection(appState: appState),
+                SettingsRow(
+                  title: 'About Ippo',
+                  opensScreen: true,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const AboutScreen(),
+                    ),
+                  ),
+                ),
               ],
             ),
           ],
@@ -133,8 +137,8 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  /// The Settings cards the modules add, in the order of the tabs.
-  List<Widget> _moduleCards() {
+  /// The Settings rows the modules add, in the order of the tabs.
+  List<Widget> _moduleRows() {
     final cards = <Widget>[];
     for (final module in allModules) {
       final card = module.buildSettingsCard(appState);
@@ -356,33 +360,17 @@ class _DemoSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (appState.isDemo) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Tonal, like the main button of every other card.
-          FilledButton.tonalIcon(
-            onPressed: appState.endDemo,
-            icon: const Icon(Icons.logout),
-            label: const Text('Back to my data'),
-          ),
-        ],
-      );
+      return SettingsRow(title: 'Back to my data', onTap: appState.endDemo);
     }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        OutlinedButton.icon(
-          onPressed: () async {
-            await startDemo(appState);
-            if (context.mounted) {
-              // Straight to Home, to see it.
-              Navigator.of(context).pop();
-            }
-          },
-          icon: const Icon(Icons.play_circle_outline),
-          label: const Text('Show example data'),
-        ),
-      ],
+    return SettingsRow(
+      title: 'Show example data',
+      onTap: () async {
+        await startDemo(appState);
+        if (context.mounted) {
+          // Straight to Home, to see it.
+          Navigator.of(context).pop();
+        }
+      },
     );
   }
 }
