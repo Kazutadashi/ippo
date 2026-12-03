@@ -14,12 +14,15 @@ import 'charts/chart_data.dart';
 import 'dates.dart';
 import 'day_goal.dart';
 import 'demo/demo_plan.dart';
+import 'events/event.dart';
+import 'tables/object_table.dart';
 import 'trends.dart';
 import 'widgets/info_tile.dart';
 
 export 'charts/chart_data.dart';
 export 'day_goal.dart';
 export 'demo/demo_plan.dart' show DemoEvent, DemoPlan;
+export 'tables/object_table.dart' show TableSpec;
 export 'trends.dart' show TrendMeasure;
 export 'widgets/info_tile.dart' show LabeledValues, TileDetail, TileRow;
 
@@ -75,6 +78,21 @@ abstract class IppoModule {
   /// setting it. A goal not set, or with nothing to do on [day], is
   /// still listed (so it can be set) with no progress. Empty for none.
   List<DayGoal> dayGoals(AppState appState, DateTime day) => const [];
+
+  /// The module's object tables: things kept one row each in a CSV file
+  /// in `tables/`, changed in place, such as Food's `foods.csv`. The app
+  /// reads them with the events and saves rows for the module (see
+  /// `AppState.saveTableRow`). Empty for none.
+  List<TableSpec> get tables => const [];
+
+  /// Rows of [spec] made from events of an older layout that kept the
+  /// things as events (such as `food_created`), for things the table
+  /// does not have yet. The app adds them to the table once, so nothing
+  /// kept the old way is lost. Empty for none.
+  List<Map<String, String>> rowsFromEvents(
+    TableSpec spec,
+    List<Event> events,
+  ) => const [];
 
   /// A card for the Settings screen, such as Food's body details and
   /// calorie limit, or null for none.

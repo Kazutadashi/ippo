@@ -70,60 +70,97 @@ inside it. The layout is:
 <data folder>/
 ├── README.txt                        what these files are
 ├── events/
-│   ├── events.jsonl                  everything but the food list
-│   └── foods.jsonl                   the food list, shareable
+│   └── events.jsonl                  every event, from every device
+├── tables/
+│   └── foods.csv                     the food list, one row per food
 └── backups/
     ├── 019a8f3c-0000-7000-8000-000000000001/
-    │   ├── 2026-11-01-events.jsonl   monthly snapshots, by device
-    │   └── 2026-11-01-foods.jsonl
+    │   └── 2026-11-01-events.jsonl   monthly snapshots, by device
+    ├── tables/
+    │   └── 2026-12-01-foods.csv      the table before a day's changes
     ├── gathered-2026-12-01-093005/   files the app gathered in
     │   └── 019a8f3c-…-000000000002.jsonl
     └── manual-2026-11-19-080530/     "Back up now"
-        ├── events.jsonl
-        └── foods.jsonl
+        └── events.jsonl
 ```
 
-### `events/events.jsonl` and `events/foods.jsonl`
+There are two data files, both shared by every device:
 
-All the data is in these two files, which **every device shares**:
+- `events/events.jsonl`: **everything that happens** (a habit marked, a
+  meal eaten, a set, a bedtime), as events, only ever added to;
+- `tables/foods.csv`: **the food list**, one row per food, changed in
+  place. It is the source of truth for foods; a meal eaten is an event
+  that refers to a food by its `food_id` (and keeps its own copy of the
+  food's values, so changing a food never changes what was eaten). See
+  "Object tables" below.
 
-- `foods.jsonl` holds the **food list**: `food_created`,
-  `food_changed`, `food_deleted` and `food_restored` (see "Module:
-  food"). It is kept apart so it can be shared: someone else can copy
-  it into their own `events/` folder, and the app gathers its foods in.
-  A diary entry never depends on it, since each keeps its own copy of
-  the food's values.
-- `events.jsonl` holds **everything else**.
+### `events/events.jsonl`
 
-- Every device **only appends** to the two files. Nothing already in
-  them is changed or removed. "Clear all data" is the only thing that
-  deletes them, after a backup.
+- Every device **only appends** to it. Nothing already in it is changed
+  or removed. "Clear all data" is the only thing that deletes it, after
+  a backup.
 - Each event says which device wrote it (`device_id`, a random id made
-  once per install, and `device_name`), so the files still tell the
-  devices apart.
-- Each file is **one continuous log for all time**. It is never split
-  by month or year. To take your data elsewhere, copy the `events/`
-  folder.
+  once per install, and `device_name`), so the devices can still be
+  told apart.
+- It is **one continuous log for all time**. It is never split by month
+  or year. To take your data elsewhere, copy the data folder.
 
-The two files grow by roughly 5 MB per year of daily use, so size is
-not a concern.
+It grows by roughly 5 MB per year of daily use, so size is not a
+concern.
 
 **Any other file in `events/`** is gathered in: a sync tool's conflict
-copy, or a file of the earlier layout, when each device wrote its own
-`events/<device id>.jsonl`. The app appends the events the two files
-lack (by `id`, the food list to `foods.jsonl`), copies the whole file
-to `backups/gathered-<date>-<time>/`, and only then removes it from
+copy, or a file of an earlier layout (each device's own
+`events/<device id>.jsonl`, or `events/foods.jsonl`). The app appends
+the events `events.jsonl` lacks (by `id`), copies the whole file to
+`backups/gathered-<date>-<time>/`, and only then removes it from
 `events/`. Lines that are not events stay in that copy. Hidden files
 (starting with `.`, a sync tool's unfinished downloads) are left
 alone. A reader that does not gather (such as the Python package)
 simply reads every file, which gives the same events.
 
-### `backups/<device id>/<YYYY-MM-DD>-<file>`
+### Object tables: `tables/<name>.csv`
+
+Things that are changed in place and that people want as a plain table
+are kept one row each in a CSV file in `tables/`. Today there is one:
+the food list, `tables/foods.csv` (its columns are under "Module:
+food").
+
+- **CSV as RFC 4180 describes it**, UTF-8: a header row, commas between
+  fields, a field in double quotes when it holds a comma, a quote or a
+  line break (a quote inside is doubled). An empty field means not
+  known, never zero.
+- **The first column is the row's id** (a UUIDv7, such as `food_id`).
+  Events refer to rows by it.
+- **The last four columns are kept by the app**: `deleted` (`true` or
+  `false`; a deleted thing keeps its row, so events that refer to it
+  still find it), `created_at` and `updated_at` (timestamps, see
+  "Timestamps"), and `updated_by` (the id of the device that made the
+  last change).
+- **Columns the app does not know are kept** (from a newer version, or
+  added by hand) and written back as they were.
+- **A change replaces the row.** Before the first change of each day,
+  the file as it was is copied to `backups/tables/<date>-<name>.csv`.
+  The new table is first written to a hidden draft beside the file
+  (`.<name>.csv.draft`), then to the file, then the draft is removed;
+  a draft left by an app stopped midway is merged in on the next read.
+- **A sync tool's conflict copy** (two devices changed the table before
+  syncing), any file in `tables/` whose name starts like the table's
+  and ends in `.csv`, is merged in: every row of both, and of a row in
+  both, the one with the later `updated_at`. The copy then goes to
+  `backups/gathered-<date>-<time>/`. The same way, a shared food list
+  copied into `tables/` (as `foods-shared.csv`, say) adds its foods.
+
+What changed in a table, and when, is in the daily backups, not in the
+file: a table holds the things as they are now. What was done with them
+stays in the events.
+
+### `backups/<device id>/<YYYY-MM-DD>-events.jsonl`
 
 Once a month, the first time the app runs in a new month, each device
-copies the two data files into its own folder in `backups/`, named by
-the date of the copy. (Backups from the earlier layout are named
-`<YYYY-MM-DD>.jsonl` and hold that device's own file.)
+copies the event file into its own folder in `backups/`, named by the
+date of the copy. (Backups from earlier layouts are named
+`<YYYY-MM-DD>.jsonl` or `<YYYY-MM-DD>-foods.jsonl`.) Object tables are
+backed up each day they change, in `backups/tables/` (see above).
 
 Backups are only a safety net. **The app never reads them.** If a data
 file is ever damaged, you can restore it from the latest backup by
@@ -132,23 +169,26 @@ both into an analysis, or you will count things twice.
 
 ### `backups/manual-<YYYY-MM-DD>-<HHMMSS>/`
 
-"Back up now" in Settings copies **every** file in `events/` (the two
-data files, and any conflict copy not gathered yet) into a new folder
-named by the local date and time. "Clear all
-data" makes one of these first, then deletes the event files.
+"Back up now" in Settings copies **every** file in `events/` and
+`tables/` (and any conflict copy not gathered yet) into a new folder
+named by the local date and time, the tables in its `tables/`. "Clear
+all data" makes one of these first, then deletes the event files and
+the tables.
 
 "Restore a backup" in Settings lists these folders, newest first, and
 adds a chosen one's events back. Each backed-up file goes back to the
 file of the same name in `events/`, and only lines whose event `id` is
 not already there are appended. So nothing is replaced or deleted,
 events written since the backup stay, and restoring twice adds nothing
-the second time. Everything (habits, foods, meals, sets, sleep, settings
-written as events) comes back, because it is all events. Lines that
-cannot be read stay in the backup and are not copied.
+the second time. Lines that cannot be read stay in the backup and are
+not copied. Each backed-up table goes beside the current one as
+`<name>-restored.csv`, which the next read merges in row by row like a
+conflict copy: a row changed since the backup keeps its newer version,
+a row deleted or lost since comes back.
 
-A backup made in the earlier layout (one file per device) is restored
+A backup made in an earlier layout (one file per device) is restored
 the same way, into a file of that name, which the app then gathers into
-the two data files.
+`events.jsonl`.
 
 ### `README.txt`
 
@@ -636,11 +676,38 @@ nutrition values, and log what you eat.
 
 ### Things in this module
 
-| Thing | Created by | `_changed` | `_deleted` / `_restored` |
+| Thing | Kept in | Changed by | Deleted |
 | --- | --- | --- | --- |
-| food | `food_created` | yes | yes |
-| food entry | `food_entry_recorded` | yes | yes |
-| day mark | `diary_day_marked` | no (mark again instead) | no |
+| food | a row of `tables/foods.csv` | replacing the row | `deleted` set to `true` |
+| food entry | `food_entry_recorded` | `food_entry_changed` | `food_entry_deleted` / `_restored` |
+| day mark | `diary_day_marked` | marking again | no |
+
+### `tables/foods.csv`
+
+The food list, one row per food (see "Object tables" for the rules
+every table follows):
+
+| Column | Meaning |
+| --- | --- |
+| `food_id` | The food's id. `food_entry_recorded` refers to it. |
+| `name` | For example `Rolled oats`. |
+| `measured_in` | `g` for grams or `ml` for milliliters. |
+| `serving_unit`, `serving_count`, `serving_amount` | The label's serving size, such as 9 `chips` weighing 28 (g): see `serving` below. Empty when the label gives none. |
+| `<nutrient>_per_100` | One column per nutrient (the field names under "Nutrients"), per 100 g or 100 ml, such as `proteins_g_per_100`. Empty when the label does not give it. |
+| `ingredients` | The ingredients, as written on the label. |
+| `deleted`, `created_at`, `updated_at`, `updated_by` | Kept by the app (see "Object tables"). |
+
+Example (one row, shortened):
+
+```csv
+food_id,name,measured_in,serving_unit,serving_count,serving_amount,energy_kcal_per_100,proteins_g_per_100,…,ingredients,deleted,created_at,updated_at,updated_by
+019c0004-…,Rolled oats,g,bowl,1,50,380,13,…,,false,2026-03-01T07:03:00.000+01:00,2026-03-01T07:03:00.000+01:00,019c0000-…
+```
+
+Before 2026-12, foods were events (`food_created`, below, with
+`food_changed`, `food_deleted` and `food_restored`). The app copies any
+food kept that way into the table once, and readers use such events
+for any food the table lacks, so older data keeps working.
 
 ### Nutrients
 
@@ -721,7 +788,7 @@ often gives only energy. When adding up a day, keep track of whether
 every entry gave the nutrient; otherwise the day's protein, for
 example, looks lower than it was.
 
-### `food_created`
+### `food_created` (earlier layout)
 
 | Field | Type | Meaning |
 | --- | --- | --- |

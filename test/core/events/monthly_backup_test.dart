@@ -41,16 +41,12 @@ void main() {
     expect(backupNames(), isEmpty);
   });
 
-  test('the first time in a month, both data files are copied', () async {
+  test('the first time in a month, the event file is copied', () async {
     await dataFolder.appendToTextFile('events/events.jsonl', 'a\nb\n');
-    await dataFolder.appendToTextFile('events/foods.jsonl', 'f\n');
 
     expect(await backUp(DateTime(2026, 11, 18)), isTrue);
 
-    expect(backupNames(), [
-      '2026-11-18-events.jsonl',
-      '2026-11-18-foods.jsonl',
-    ]);
+    expect(backupNames(), ['2026-11-18-events.jsonl']);
     final copy = File(
       '${folder.path}/backups/$deviceId/2026-11-18-events.jsonl',
     );

@@ -50,16 +50,17 @@ void main() {
     expect(writer.filePathFor('habits', 'a'), 'events/events.jsonl');
   });
 
-  test('the food list goes to events/foods.jsonl, meals do not', () async {
+  test('every event goes to events/events.jsonl, food ones too', () async {
     final writer = makeWriter();
     await writer.write(module: 'food', type: 'food_created', data: {});
     await writer.write(module: 'food', type: 'food_entry_recorded', data: {});
 
-    final foods = File('${temporaryFolder.path}/events/foods.jsonl')
-        .readAsStringSync();
-    expect(foods, contains('"food_created"'));
-    expect(foods, isNot(contains('food_entry_recorded')));
+    expect(eventFileText(), contains('"food_created"'));
     expect(eventFileText(), contains('food_entry_recorded'));
+    expect(
+      Directory('${temporaryFolder.path}/events').listSync(),
+      hasLength(1),
+    );
   });
 
   test('each event records the app version and the time zone then', () async {

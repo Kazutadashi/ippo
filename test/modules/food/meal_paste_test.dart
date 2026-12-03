@@ -100,10 +100,19 @@ void main() {
     expect(find.text('Log 4 foods'), findsOneWidget);
     expect(find.text('12:30'), findsOneWidget);
 
-    await tester.runAsync(() async {
-      await tester.tap(find.text('Log 4 foods'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
+    await tester.tap(find.text('Log 4 foods'));
+    // Saving needs real time (files), and its steps continue on the
+    // test's clock: alternate both until it is done.
+    for (
+      var step = 0;
+      step < 400 && FoodDiary.of(appState).entriesOn(date).length < 4;
+      step++
+    ) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
     await tester.pumpAndSettle();
 
     final diary = FoodDiary.of(appState);

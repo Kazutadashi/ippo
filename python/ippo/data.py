@@ -8,6 +8,7 @@ import pandas as pd
 from . import activity, body, codebook, daily, exercise, food, habits, sleep
 from .export import export as export_tables
 from .reading import read_events
+from .tables import read_table
 
 
 def load(folder, now=None):
@@ -18,7 +19,8 @@ def load(folder, now=None):
     the future.
     """
     events, problems, newer_count, future_count = read_events(folder, now=now)
-    return IppoData(events, problems, newer_count, future_count)
+    food_table = read_table(folder, "foods.csv")
+    return IppoData(events, problems, newer_count, future_count, food_table=food_table)
 
 
 class IppoData:
@@ -38,10 +40,13 @@ class IppoData:
             version of this package.
         future_count: events recorded in the future, which usually means
             a device's clock was wrong.
+        food_table: the rows of ``tables/foods.csv``, the food list (see
+            :func:`ippo.tables.read_table`).
     """
 
-    def __init__(self, events, problems, newer_version_count, future_count):
+    def __init__(self, events, problems, newer_version_count, future_count, food_table=()):
         self.events = events
+        self.food_table = list(food_table)
         self.problems = problems
         self.newer_version_count = newer_version_count
         self.future_count = future_count
@@ -62,8 +67,11 @@ class IppoData:
         return self._table(habits.habit_days)
 
     def foods(self):
-        """See :func:`ippo.food.foods`."""
-        return self._table(food.foods)
+        """See :func:`ippo.food.foods`, here with the food list from
+        ``tables/foods.csv``."""
+        if "foods" not in self._tables:
+            self._tables["foods"] = codebook.apply_types("foods", food.foods(self.events, self.food_table))
+        return self._tables["foods"].copy()
 
     def food_entries(self):
         """See :func:`ippo.food.food_entries`."""

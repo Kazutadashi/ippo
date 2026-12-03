@@ -27,7 +27,7 @@ void main() {
   late AppState appState;
   late FoodActions actions;
 
-  FoodDiary currentDiary() => FoodDiary.fromEvents(appState.eventLog!.events);
+  FoodDiary currentDiary() => FoodDiary.of(appState);
 
   /// Reads the diary again from the files on disk, as another device or a
   /// restart would.
@@ -65,6 +65,40 @@ void main() {
   tearDown(() {
     settingsFolder.deleteSync(recursive: true);
     dataFolder.deleteSync(recursive: true);
+  });
+
+  test('the food list is tables/foods.csv, one row per food', () async {
+    final oatsId = await createOats();
+    final file = File('${dataFolder.path}/tables/foods.csv');
+    final lines = file.readAsLinesSync();
+    expect(lines.first, startsWith('food_id,name,measured_in,'));
+    expect(lines, hasLength(2));
+    expect(lines[1], startsWith('$oatsId,Rolled oats,g,'));
+
+    await actions.deleteFood(oatsId);
+    // Still one row: marked deleted, so past entries still find it.
+    final after = file.readAsLinesSync();
+    expect(after, hasLength(2));
+    expect(after[1], contains(',true,'));
+    expect((await diaryFromDisk()).foods[oatsId]!.isDeleted, isTrue);
+  });
+
+  test('a food kept as an event (older layout) moves into the table', () async {
+    final event = await appState.writeEvent(
+      module: 'food',
+      type: 'food_created',
+      data: {
+        'name': 'Rye bread',
+        'measured_in': 'g',
+        'nutrients_per_100': {'energy_kcal': 259},
+      },
+    );
+    final diary = await diaryFromDisk();
+    expect(diary.foods[event.id]!.name, 'Rye bread');
+    expect(
+      File('${dataFolder.path}/tables/foods.csv').readAsStringSync(),
+      contains('${event.id},Rye bread,g,'),
+    );
   });
 
   test('a new food is saved with a trimmed name', () async {

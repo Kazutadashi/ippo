@@ -48,6 +48,9 @@ import java.util.concurrent.Executors
  * - `readText(folderUri, path)`: the whole file as UTF-8 text.
  * - `appendText(folderUri, path, text)`: adds `text` to the end of the file,
  *   creating the file and its parent folders if needed.
+ * - `replaceText(folderUri, path, text)`: replaces the whole file with
+ *   `text`, creating it if needed. Only object tables such as `foods.csv`
+ *   use it (one row per food, changed in place), after a backup.
  * - `deleteFile(folderUri, path)`: deletes one file (never a folder). Only
  *   "Clear all data" in Settings, and gathering a sync conflict copy into
  *   the two data files, use it, each after copying the file to backups.
@@ -104,6 +107,12 @@ class StorageBridge(private val activity: Activity) : MethodChannel.MethodCallHa
                 val text = call.argument<String>("text")
                     ?: throw IllegalArgumentException("Missing argument: text")
                 appendText(folderUriArgument(call), pathArgument(call), text)
+                null
+            }
+            "replaceText" -> runInBackground(result) {
+                val text = call.argument<String>("text")
+                    ?: throw IllegalArgumentException("Missing argument: text")
+                replaceText(folderUriArgument(call), pathArgument(call), text)
                 null
             }
             "deleteFile" -> runInBackground(result) {
@@ -212,6 +221,25 @@ class StorageBridge(private val activity: Activity) : MethodChannel.MethodCallHa
         // ones. Nothing already in the file is ever changed.
         val output = resolver.openOutputStream(fileUri, "wa")
             ?: throw FileNotFoundException("Could not open for appending: $path")
+        output.use { stream -> stream.write(text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    /**
+     * Replaces the whole file with [text]. Used only for object tables
+     * such as `foods.csv`, after the app copies the old one to backups.
+     */
+    private fun replaceText(folderUri: Uri, path: String, text: String) {
+        val parts = splitPath(path)
+        val parentId = findOrCreateFolders(folderUri, parts.dropLast(1))
+        val fileName = parts.last()
+        val fileId = findChildId(folderUri, parentId, fileName)
+            ?: createDocument(folderUri, parentId, NEW_FILE_TYPE, fileName)
+        val fileUri = DocumentsContract.buildDocumentUriUsingTree(folderUri, fileId)
+
+        // Mode "wt" means "write, truncate": the file holds only the new
+        // text afterwards.
+        val output = resolver.openOutputStream(fileUri, "wt")
+            ?: throw FileNotFoundException("Could not open for writing: $path")
         output.use { stream -> stream.write(text.toByteArray(Charsets.UTF_8)) }
     }
 

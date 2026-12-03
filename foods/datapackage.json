@@ -3,7 +3,7 @@
   "name": "ippo-shared-foods",
   "title": "Foods with label values, collected by hand",
   "description": "Foods with their nutrition label values per 100 g or 100 ml, as one person logged them in the Ippo app while tracking what they ate: read from packaging, restaurant information or estimates (an estimate says so in its name). Collected for personal use, not checked against a reference: values may be wrong. Each field gives its type and meaning; 'unit' is a UCUM code (https://ucum.org) and 'codes' gives the nutrient's INFOODS tagname and USDA FoodData Central numbers. An empty cell means the label did not give it, never zero.",
-  "created": "2026-12-02T06:21:06Z",
+  "created": "2026-12-03T01:53:20Z",
   "licenses": [
     {
       "name": "CC0-1.0",

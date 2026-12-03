@@ -2,10 +2,12 @@
 
 /// "Back up now", "Restore a backup" and "Clear all data", from Settings.
 ///
-/// A backup copies every event file into a new folder under `backups/`,
-/// which the app never reads. Restoring adds a backup's events back into
-/// `events/`. Clearing deletes every event file, so the app starts empty;
-/// it always makes a backup first. See "backups" in
+/// A backup copies every event file, and every object table (such as
+/// `tables/foods.csv`), into a new folder under `backups/`, which the app
+/// never reads. Restoring adds a backup's events back into `events/`, and
+/// puts its tables beside the current ones, where the next read merges
+/// them in. Clearing deletes every event file and table, so the app
+/// starts empty; it always makes a backup first. See "backups" in
 /// `docs/data-format.md`.
 library;
 
@@ -14,6 +16,7 @@ import 'dart:convert';
 import '../dates.dart';
 import '../storage/data_folder.dart';
 import 'event_log_reader.dart';
+import '../tables/object_table.dart';
 import 'monthly_backup.dart';
 
 /// Copies every event file (from every device) into a new folder,
@@ -38,10 +41,17 @@ Future<String> backUpAllEvents(
     // Appending to a file that does not exist yet creates it.
     await dataFolder.appendToTextFile('$backupFolder/$name', text);
   }
+  for (final name in await _tableFileNames(dataFolder)) {
+    final text = await dataFolder.readTextFile('$tablesFolderName/$name');
+    await dataFolder.appendToTextFile(
+      '$backupFolder/$tablesFolderName/$name',
+      text,
+    );
+  }
   return backupFolder;
 }
 
-/// Deletes every event file, from every device, after copying them all
+/// Deletes every event file and table, after copying them all
 /// with [backUpAllEvents]. Returns the backup folder's path.
 ///
 /// Sync tools pass the deletion on to other devices, so the data is gone
@@ -55,6 +65,9 @@ Future<String> clearAllEvents(
   final backupFolder = await backUpAllEvents(dataFolder, now: now);
   for (final name in await _eventFileNames(dataFolder)) {
     await dataFolder.deleteFile('$eventsFolderName/$name');
+  }
+  for (final name in await _tableFileNames(dataFolder)) {
+    await dataFolder.deleteFile('$tablesFolderName/$name');
   }
   return backupFolder;
 }
@@ -76,7 +89,8 @@ Future<List<String>> listManualBackups(DataFolder dataFolder) async {
 }
 
 /// Adds the events in [backupFolder] (a path from [listManualBackups])
-/// back into `events/`. Returns how many events were added.
+/// back into `events/`, and its tables back beside the current ones
+/// (merged in on the next read). Returns how many events were added.
 ///
 /// Each backed-up file goes back to the file of the same name, so every
 /// event stays in its own device's file. Nothing is replaced or deleted:
@@ -118,6 +132,20 @@ Future<int> restoreBackup(DataFolder dataFolder, String backupFolder) async {
       );
     }
   }
+  // Each backed-up table goes beside the current one, named like it,
+  // where the next read merges it in row by row (the later change of a
+  // row wins), as with a sync conflict copy.
+  final backupTables = '$backupFolder/$tablesFolderName';
+  for (final name in await dataFolder.listFileNames(backupTables)) {
+    if (name.startsWith('.') || !name.endsWith('.csv')) {
+      continue;
+    }
+    final base = name.substring(0, name.length - '.csv'.length);
+    await dataFolder.replaceTextFile(
+      '$tablesFolderName/$base-restored.csv',
+      await dataFolder.readTextFile('$backupTables/$name'),
+    );
+  }
   return added;
 }
 
@@ -151,6 +179,15 @@ String? _idOf(String line) {
 /// The event files, without hidden ones.
 Future<List<String>> _eventFileNames(DataFolder dataFolder) async {
   final names = await dataFolder.listFileNames(eventsFolderName);
+  return [
+    for (final name in names)
+      if (!name.startsWith('.')) name,
+  ];
+}
+
+/// The object tables, without hidden files (drafts).
+Future<List<String>> _tableFileNames(DataFolder dataFolder) async {
+  final names = await dataFolder.listFileNames(tablesFolderName);
   return [
     for (final name in names)
       if (!name.startsWith('.')) name,

@@ -64,6 +64,12 @@ class MemoryDataFolder implements DataFolder {
   }
 
   @override
+  Future<void> replaceTextFile(String filePath, String text) async {
+    checkRelativePath(filePath);
+    _files[filePath] = text;
+  }
+
+  @override
   Future<void> deleteFile(String filePath) async {
     checkRelativePath(filePath);
     _files.remove(filePath);

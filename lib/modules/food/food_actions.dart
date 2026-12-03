@@ -9,11 +9,14 @@ library;
 
 import '../../core/app_state.dart';
 import '../../core/events/event.dart';
+import '../../core/events/uuid_v7.dart';
+import '../../core/storage/data_folder.dart';
 import '../../core/number_input.dart';
 import 'food.dart';
 import 'food_diary.dart';
 import 'food_entry.dart';
 import 'food_serving.dart';
+import 'food_table.dart';
 import 'meal_json.dart';
 import 'nutrients.dart';
 
@@ -28,61 +31,77 @@ class FoodActions {
   /// The app state that writes the events.
   final AppState appState;
 
-  /// Adds a new food to the food list. Returns the event, whose id is
-  /// the new food's id.
+  /// Adds a new food to the food list, a new row of `tables/foods.csv`.
+  /// Returns the food, with its new id.
   ///
   /// [serving] is the label's serving size, such as "9 chips (28 g)", if
   /// known.
-  Future<Event> createFood({
+  Future<Food> createFood({
     required String name,
     required String measuredIn,
     required Nutrients nutrientsPer100,
     FoodServing? serving,
     String? ingredients,
-  }) {
+  }) async {
     final text = ingredients?.trim() ?? '';
-    return _write('food_created', {
-      'name': name.trim(),
-      'measured_in': measuredIn,
-      'nutrients_per_100': nutrientsPer100.toJson(),
-      if (serving != null) 'serving': serving.toJson(),
-      if (text.isNotEmpty) 'ingredients': text,
-    });
+    final food = Food(
+      id: generateUuidV7(),
+      name: name.trim(),
+      measuredIn: measuredIn,
+      nutrientsPer100: nutrientsPer100,
+      serving: serving,
+      isDeleted: false,
+      ingredients: text.isEmpty ? null : text,
+    );
+    await appState.saveTableRow(foodTableSpec, foodToRow(food));
+    return food;
   }
 
-  /// Changes a food. Only the fields given are changed. Set
-  /// [removeServing] to remove the serving size. Empty [ingredients]
-  /// remove them.
-  Future<Event> changeFood(
+  /// Changes a food: its row in `tables/foods.csv`. Only the fields given
+  /// are changed. Set [removeServing] to remove the serving size. Empty
+  /// [ingredients] remove them. Entries already logged keep their own
+  /// copy of the old values. Returns the changed food.
+  Future<Food> changeFood(
     String foodId, {
     String? name,
     Nutrients? nutrientsPer100,
     FoodServing? serving,
     bool removeServing = false,
     String? ingredients,
-  }) {
+  }) async {
+    final before = FoodDiary.of(appState).foods[foodId];
+    if (before == null) {
+      throw DataFolderException('That food is no longer in the list.');
+    }
     final text = ingredients?.trim();
-    return _write('food_changed', {
-      'target_id': foodId,
-      'changes': {
-        if (name != null) 'name': name.trim(),
-        if (nutrientsPer100 != null)
-          'nutrients_per_100': nutrientsPer100.toJson(),
-        if (serving != null) 'serving': serving.toJson(),
-        if (removeServing) 'serving': null,
-        if (text != null) 'ingredients': text.isEmpty ? null : text,
-      },
-    });
+    final food = Food(
+      id: before.id,
+      name: name?.trim() ?? before.name,
+      measuredIn: before.measuredIn,
+      nutrientsPer100: nutrientsPer100 ?? before.nutrientsPer100,
+      serving: removeServing ? null : (serving ?? before.serving),
+      isDeleted: before.isDeleted,
+      ingredients: text == null
+          ? before.ingredients
+          : (text.isEmpty ? null : text),
+    );
+    await appState.saveTableRow(foodTableSpec, foodToRow(food));
+    return food;
   }
 
-  /// Deletes a food. Entries that used it keep their own copy of its
-  /// name and nutrients.
-  Future<Event> deleteFood(String foodId) =>
-      _write('food_deleted', {'target_id': foodId});
+  /// Deletes a food: its row stays in `tables/foods.csv`, marked deleted,
+  /// so entries that used it still find it (and keep their own copy of
+  /// its name and nutrients).
+  Future<void> deleteFood(String foodId) => appState.saveTableRow(
+    foodTableSpec,
+    {foodTableSpec.idColumn: foodId, 'deleted': 'true'},
+  );
 
   /// Undoes [deleteFood].
-  Future<Event> restoreFood(String foodId) =>
-      _write('food_restored', {'target_id': foodId});
+  Future<void> restoreFood(String foodId) => appState.saveTableRow(
+    foodTableSpec,
+    {foodTableSpec.idColumn: foodId, 'deleted': 'false'},
+  );
 
   /// Records eating [amount] of [food] on [date].
   ///
@@ -215,14 +234,13 @@ class FoodActions {
     for (final item in items) {
       var food = FoodDiary.of(appState).foodNamed(item.name);
       if (food == null) {
-        final event = await createFood(
+        food = await createFood(
           name: item.name,
           measuredIn: item.measuredIn,
           nutrientsPer100: item.nutrientsPer100,
           serving: item.serving,
           ingredients: item.label.ingredients,
         );
-        food = FoodDiary.of(appState).foods[event.id]!;
         added++;
       }
       await recordFoodEntry(

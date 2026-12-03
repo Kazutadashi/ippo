@@ -114,15 +114,18 @@ python -m ippo share-foods /path/to/data /path/to/shared-foods
 ```
 
 writes your foods, each as it is now (name, unit, label values, serving,
-ingredients), into a folder of three files: `foods.jsonl` for someone
-else to copy into their own `events/` folder (the app gathers the foods
-in), `foods.csv` for any other tool, and `datapackage.json`, a
-Frictionless Data Package describing every column with its UCUM unit
-and the nutrient's INFOODS and USDA FoodData Central codes, licensed
-CC0. No device names or ids, no times you made or changed them, and no
-deleted foods go into it. Each food keeps its own id, so the same list
-shared twice adds nothing twice. This repository's `foods/` folder is
-one, made this way.
+ingredients), into a folder of two files: `foods.csv`, in the columns of
+the app's own `tables/foods.csv`, for any tool (an Ippo user copies it
+into their data folder's `tables/` as `foods-shared.csv`, and the app
+adds the foods); and `datapackage.json`, a Frictionless Data Package
+describing every column with its UCUM unit and the nutrient's INFOODS
+and USDA FoodData Central codes, licensed CC0. No device names or ids,
+no times you made or changed them, and no deleted foods go into it.
+Each food keeps its own id, so the same list shared twice adds nothing
+twice. This repository's `foods/` folder is one, made this way.
+
+The food list itself is read from `tables/foods.csv` (see
+`ippo.tables.read_table`), with any sync conflict copy merged in.
 
 ## Export: for any other program
 

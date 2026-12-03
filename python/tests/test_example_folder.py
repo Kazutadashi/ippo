@@ -429,33 +429,31 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class SharedFoodsTest(unittest.TestCase):
-    def test_the_shared_list_has_each_food_once_and_nothing_personal(self):
-        from ippo.shared_foods import SHARED_DEVICE_ID, shared_food_lines
-
+class FoodTableTest(unittest.TestCase):
+    def test_the_food_list_is_the_table_with_its_conflict_copy(self):
         data = ippo.load(EXAMPLE, now=NOW)
-        lines = shared_food_lines(data.events, now=NOW)
-        events = [json.loads(line) for line in lines]
-        self.assertEqual(len(events), len(data.foods().query("not deleted")))
-        for event in events:
-            self.assertEqual(event["type"], "food_created")
-            self.assertEqual(event["device_id"], SHARED_DEVICE_ID)
-            self.assertNotIn("my-phone", json.dumps(event))
-            self.assertIn("name", event["data"])
-        # The ids are the foods' own, so sharing twice adds nothing twice.
+        foods = data.foods().set_index("name")
         self.assertEqual(
-            {event["id"] for event in events},
-            set(data.foods().query("not deleted")["food_id"]),
+            sorted(foods.index),
+            ["Apple", "Fortified milk", "Peanut butter, crunchy", "Rolled oats"],
         )
+        # The conflict copy's older edit ("Oats") lost to the table's.
+        self.assertNotIn("Oats", foods.index)
+        pb = foods.loc["Peanut butter, crunchy"]
+        self.assertEqual(pb["ingredients"], 'Peanuts, salt, "a little" palm oil')
+        self.assertEqual((pb["serving_unit"], pb["serving_count"], pb["serving_amount"]), ("tablespoons", 2, 32))
+        self.assertEqual(foods.loc["Apple", "energy_kcal_per_100"], 52)
 
+
+class SharedFoodsTest(unittest.TestCase):
     def test_the_shared_folder_is_a_described_data_package(self):
         from ippo.shared_foods import write_shared_foods
 
         data = ippo.load(EXAMPLE, now=NOW)
         with tempfile.TemporaryDirectory() as out:
-            count = write_shared_foods(data.events, out, now=NOW)
+            count = write_shared_foods(data.events, out, data.food_table)
             names = {path.name for path in Path(out).iterdir()}
-            self.assertEqual(names, {"foods.jsonl", "foods.csv", "datapackage.json"})
+            self.assertEqual(names, {"foods.csv", "datapackage.json"})
             package = json.loads((Path(out) / "datapackage.json").read_text())
             self.assertEqual(package["licenses"][0]["name"], "CC0-1.0")
             fields = package["resources"][0]["schema"]["fields"]
@@ -463,4 +461,6 @@ class SharedFoodsTest(unittest.TestCase):
             self.assertEqual(undescribed, [])
             table = pd.read_csv(Path(out) / "foods.csv")
             self.assertEqual(len(table), count)
-            self.assertNotIn("recorded_utc", table.columns)
+            self.assertEqual(count, len(data.foods().query("not deleted")))
+            for column in ("recorded_utc", "updated_by", "created_at"):
+                self.assertNotIn(column, table.columns)

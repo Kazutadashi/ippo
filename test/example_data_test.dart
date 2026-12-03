@@ -10,6 +10,8 @@
 /// deletions, a bedtime after midnight and a time zone change.
 library;
 
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ippo/core/events/event_log.dart';
 import 'package:ippo/core/events/event_log_reader.dart';
@@ -19,6 +21,8 @@ import 'package:ippo/modules/exercise/day_goals.dart';
 import 'package:ippo/modules/exercise/exercise.dart';
 import 'package:ippo/modules/exercise/exercise_log.dart';
 import 'package:ippo/modules/food/food_diary.dart';
+import 'package:ippo/modules/food/food_table.dart';
+import 'package:ippo/core/tables/object_table.dart';
 import 'package:ippo/modules/habits/habit_log.dart';
 import 'package:ippo/modules/sleep/sleep_goal.dart';
 import 'package:ippo/modules/sleep/sleep_log.dart';
@@ -187,6 +191,30 @@ void main() {
     expect(log.weightAsOf('2026-03-03'), 70.2);
     expect(log.energyTargetOn('2026-03-01'), isNull);
     expect(log.energyTargetOn('2026-03-03'), 1900);
+  });
+
+  test('food: the list is the table, with its conflict copy merged', () {
+    ObjectTable table(String name) => ObjectTable.parse(
+      foodTableSpec,
+      File('example-data/tables/$name').readAsStringSync(),
+    );
+    final merged = table('foods.csv')
+        .mergedWith(table('foods.sync-conflict-20260304-150000-HIJKLMN.csv'));
+    final names = [for (final row in merged.rows.values) foodFromRow(row)!.name]
+      ..sort();
+    expect(names, [
+      'Apple',
+      'Fortified milk',
+      'Peanut butter, crunchy',
+      'Rolled oats',
+    ]);
+    // A column added by hand is kept.
+    expect(merged.header, contains('brand'));
+    final peanut = merged.rows.values
+        .map(foodFromRow)
+        .singleWhere((food) => food!.name.startsWith('Peanut'))!;
+    expect(peanut.ingredients, 'Peanuts, salt, "a little" palm oil');
+    expect(peanut.serving!.amountPerUnit, 16);
   });
 
   test('food: vitamins and ingredients are kept', () {

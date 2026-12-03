@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_state.dart';
 import '../../core/dates.dart';
+import '../../core/events/event.dart';
 import '../../core/module.dart';
 import '../../core/widgets/section_card.dart';
 import 'screens/nutrient_goals_screen.dart';
@@ -16,6 +17,7 @@ import 'screens/nutrient_bars.dart';
 import '../body/screens/body_screen.dart';
 import 'nutrients.dart';
 import 'food_diary.dart';
+import 'food_table.dart';
 import 'food_entry.dart';
 import 'screens/food_diary_screen.dart';
 import 'food_charts.dart';
@@ -162,6 +164,17 @@ class FoodModule extends IppoModule {
       ),
     ];
   }
+
+  /// The food list: `tables/foods.csv`, one row per food.
+  @override
+  List<TableSpec> get tables => [foodTableSpec];
+
+  /// Foods kept as events before the food list was a table.
+  @override
+  List<Map<String, String>> rowsFromEvents(
+    TableSpec spec,
+    List<Event> events,
+  ) => spec == foodTableSpec ? foodRowsFromEvents(events) : const [];
 
   /// Days with any food logged.
   @override

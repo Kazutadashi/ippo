@@ -58,6 +58,12 @@ class AndroidDataFolder implements DataFolder {
   }
 
   @override
+  Future<void> replaceTextFile(String filePath, String text) async {
+    checkRelativePath(filePath);
+    await _call<Object?>('replaceText', {'path': filePath, 'text': text});
+  }
+
+  @override
   Future<void> deleteFile(String filePath) async {
     checkRelativePath(filePath);
     await _call<Object?>('deleteFile', {'path': filePath});

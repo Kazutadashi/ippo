@@ -7,8 +7,10 @@ import '../../core/app_state.dart';
 import '../../core/dates.dart';
 import '../../core/events/event.dart';
 import '../../core/events/things.dart';
+import '../../core/tables/object_table.dart';
 import 'food.dart';
 import 'food_entry.dart';
+import 'food_table.dart';
 import 'nutrients.dart';
 
 /// The module's name in event files. Never change it.
@@ -28,12 +30,15 @@ class FoodDiary {
   /// the data and shared by every screen (see `AppState.derived`).
   static FoodDiary of(AppState appState) => appState.derived(
     'food_diary',
-    FoodDiary.fromEvents,
+    (events) => FoodDiary.fromEvents(
+      events,
+      foodTable: appState.objectTable(foodTableSpec),
+    ),
     module: foodModuleName,
   );
 
   /// Builds the diary from the event log's events (oldest first).
-  factory FoodDiary.fromEvents(List<Event> events) {
+  factory FoodDiary.fromEvents(List<Event> events, {ObjectTable? foodTable}) {
     final foodRecords = collectThings(
       events,
       module: foodModuleName,
@@ -49,7 +54,21 @@ class FoodDiary {
 
     var invalidCount = 0;
     final foods = <String, Food>{};
+    // The food list is the table, tables/foods.csv. Foods still kept as
+    // events (an older layout, or a device not updated yet) come after,
+    // for any food the table does not have.
+    for (final row in foodTable?.rows.values ?? const <Map<String, String>>[]) {
+      final food = foodFromRow(row);
+      if (food == null) {
+        invalidCount++;
+      } else {
+        foods[food.id] = food;
+      }
+    }
     for (final record in foodRecords.values) {
+      if (foods.containsKey(record.id)) {
+        continue;
+      }
       final food = Food.fromRecord(record);
       if (food == null) {
         invalidCount++;

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// The monthly backup of the two data files.
+/// The monthly backup of the event file.
 ///
 /// See "backups" in `docs/data-format.md`. Once a month, each device
-/// copies the two data files to `backups/<device id>/<date>-<file>`,
-/// such as `2026-11-18-events.jsonl`. The app never reads backups; they
-/// are a safety net in case a data file is ever damaged.
+/// copies the event file to `backups/<device id>/<date>-events.jsonl`.
+/// (Object tables have their own daily backup when they change: see
+/// `saveObjectTable`.) The app never reads backups; they are a safety
+/// net in case a data file is ever damaged.
 library;
 
 import '../dates.dart';
@@ -16,7 +17,7 @@ import 'event_log_reader.dart';
 /// The folder inside the data folder that holds the backups.
 const String backupsFolderName = 'backups';
 
-/// Makes this month's backup of the two data files into the folder of
+/// Makes this month's backup of the event file into the folder of
 /// the device [deviceId], unless that device made one this month.
 ///
 /// [now] is the current time; tests pass a fixed one. Returns true if a
@@ -37,7 +38,7 @@ Future<bool> makeMonthlyBackup(
   }
   final present = await dataFolder.listFileNames(eventsFolderName);
   var madeAny = false;
-  for (final fileName in [eventsFileName, foodsFileName]) {
+  for (final fileName in [eventsFileName]) {
     if (!present.contains(fileName)) {
       continue;
     }

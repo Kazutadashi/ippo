@@ -106,6 +106,25 @@ class LocalDataFolder implements DataFolder {
   }
 
   @override
+  Future<void> replaceTextFile(String filePath, String text) async {
+    checkRelativePath(filePath);
+    _checkRootExists();
+    final file = File(_fullPath(filePath));
+    // Written beside it first, then moved over it in one step, so the
+    // file is never half written, even if the app stops midway.
+    final draft = File('${file.path}.writing');
+    try {
+      await file.parent.create(recursive: true);
+      await draft.writeAsString(text, encoding: utf8, flush: true);
+      await draft.rename(file.path);
+    } on FileSystemException catch (error) {
+      throw DataFolderException(
+        'Could not write "$filePath": ${error.message}',
+      );
+    }
+  }
+
+  @override
   Future<void> deleteFile(String filePath) async {
     checkRelativePath(filePath);
     final file = File(_fullPath(filePath));

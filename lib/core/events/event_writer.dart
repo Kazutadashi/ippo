@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-/// Writing new events to the two data files.
+/// Writing new events to the shared event file.
 library;
 
 import '../build_info.dart';
@@ -11,9 +11,8 @@ import 'event_log_reader.dart';
 import 'timestamp.dart';
 import 'uuid_v7.dart';
 
-/// Adds new events to the end of the data files every device shares:
-/// `events/foods.jsonl` for the food list, `events/events.jsonl` for
-/// everything else (see `event_files.dart`).
+/// Adds new events to the end of the event file every device shares,
+/// `events/events.jsonl` (see `event_files.dart`).
 ///
 /// If two devices write before their sync tool catches up, the tool
 /// keeps one file and saves the other as a conflict copy; the copy is

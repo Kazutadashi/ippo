@@ -69,19 +69,25 @@ License: GPL-3.0-or-later (`LICENSE`). Every source file starts with an
   data folder the user picks in settings. It must work with any folder;
   never hard-code paths. Syncing between devices is the user's job
   (for example Syncthing, or a NAS's own sync app).
-- **Append-only event log in two shared files** (the owner's choice,
-  2026-12-01, replacing one file per device): `<data folder>/events/
-  foods.jsonl` holds the food list (food_created/changed/deleted/
-  restored), shareable with others; `events/events.jsonl` holds
-  everything else. Every device appends to both. Each event still
-  carries a random device id (generated once per install; names can
-  collide, ids cannot). A sync tool's conflict copy, or an older
-  per-device file, is gathered in on load: missing events appended,
-  the original copied to `backups/gathered-…/`, then removed from
-  `events/` (`lib/core/events/event_files.dart`). Each file is one
-  continuous log for all time (no monthly splitting).
-- Monthly snapshots of the two files go to
-  `<data folder>/backups/<device id>/`. The app never reads them; they
+- **Two shared data files** (the owner's choices, 2026-12-01/02,
+  replacing one event file per device): `<data folder>/events/
+  events.jsonl`, the append-only event log (everything that happens),
+  and `<data folder>/tables/foods.csv`, the food list as an **object
+  table**, one row per food, the source of truth for foods, changed in
+  place (`lib/core/tables/`; rules in docs/data-format.md, "Object
+  tables": RFC 4180 CSV, id first, `deleted`/`created_at`/`updated_at`/
+  `updated_by` last, unknown columns kept, daily backup before a change,
+  hidden draft first, conflict copies merged by `updated_at`). Meals are
+  events that refer to a food by `food_id` and copy its values. Every
+  device writes both. Each event still carries a random device id
+  (generated once per install). A sync conflict copy, or an older
+  per-device file, is gathered in on load (`lib/core/events/
+  event_files.dart`); foods kept as events in the older layout are
+  copied into the table once. Each file is one continuous record for
+  all time (no monthly splitting).
+- Monthly snapshots of the event file go to
+  `<data folder>/backups/<device id>/`; tables are backed up daily
+  when they change, to `backups/tables/`. The app never reads them; they
   are only a safety net.
 - Merging is a union of all events, deduplicated by event id. Readers
   also pick up sync-tool conflict copies, ignore hidden files, skip
@@ -120,8 +126,8 @@ other exceptions, both by the owner's choice: the app id,
 `io.github.kazutadashi.ippo` in `android/app/build.gradle.kts` and
 `linux/CMakeLists.txt`, based on the project's public GitHub address,
 because an app id can never change once released (use it nowhere
-else); and the owner's own food list in `foods/` (`foods.jsonl`,
-`foods.csv`, `datapackage.json`, CC0), shared for others to use, made
-by `python -m ippo share-foods`, without device names, ids or times.)
+else); and the owner's own food list in `foods/` (`foods.csv`,
+`datapackage.json`, CC0), shared for others to use, made by
+`python -m ippo share-foods`, without device names, ids or times.)
 Examples, defaults, tests, and sample data use generic placeholders (`my-phone`, `/path/to/data`, "Read 10 pages"). The owner's
 own configuration lives only in their data folder, never in the code.

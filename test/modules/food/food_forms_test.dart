@@ -88,7 +88,7 @@ void main() {
     });
     await tester.pump();
 
-    final diary = FoodDiary.fromEvents(appState.eventLog!.events);
+    final diary = FoodDiary.of(appState);
     final food = diary.foods.values.single;
     expect(food.name, 'Potato chips');
     expect(food.serving!.describe('g'), '9 chips (28 g)');
@@ -171,7 +171,7 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    var diary = FoodDiary.fromEvents(appState.eventLog!.events);
+    var diary = FoodDiary.of(appState);
     final entry = diary.entries.single;
     expect(entry.amount, 28);
     expect(entry.date, '2026-11-18');
@@ -182,7 +182,7 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 300));
     });
     await tester.pump();
-    diary = FoodDiary.fromEvents(appState.eventLog!.events);
+    diary = FoodDiary.of(appState);
     expect(diary.entries.where((entry) => !entry.isDeleted), isEmpty);
   });
 
@@ -198,8 +198,7 @@ void main() {
         measuredIn: 'g',
         nutrientsPer100: const Nutrients({'energy_kcal': 380}),
       )).id;
-      final food = FoodDiary.fromEvents(appState.eventLog!.events)
-          .foods[foodId]!;
+      final food = FoodDiary.of(appState).foods[foodId]!;
       await actions.recordFoodEntry(
         date: '2026-11-18',
         time: '07:30',
@@ -207,7 +206,7 @@ void main() {
         amount: 50,
       );
     });
-    var diary = FoodDiary.fromEvents(appState.eventLog!.events);
+    var diary = FoodDiary.of(appState);
     final entry = diary.entries.single;
     await tester.pumpWidget(
       MaterialApp(
@@ -226,11 +225,10 @@ void main() {
         foodId,
         nutrientsPer100: const Nutrients({'energy_kcal': 400}),
       );
-      final fixed = FoodDiary.fromEvents(appState.eventLog!.events)
-          .foods[foodId]!;
+      final fixed = FoodDiary.of(appState).foods[foodId]!;
       await actions.refreshEntryFromFood(entry, fixed);
     });
-    diary = FoodDiary.fromEvents(appState.eventLog!.events);
+    diary = FoodDiary.of(appState);
     expect(diary.entries.single.nutrients.energyKcal, 200);
   });
 
@@ -246,7 +244,7 @@ void main() {
       );
       foodId = event.id;
     });
-    final food = FoodDiary.fromEvents(appState.eventLog!.events).foods[foodId]!;
+    final food = FoodDiary.of(appState).foods[foodId]!;
     await tester.pumpWidget(
       MaterialApp(
         home: FoodEntryFormScreen.add(
@@ -288,8 +286,7 @@ void main() {
         nutrientsPer100: const Nutrients({'energy_kcal': 380}),
       );
       foodId = event.id;
-      final food = FoodDiary.fromEvents(appState.eventLog!.events)
-          .foods[foodId]!;
+      final food = FoodDiary.of(appState).foods[foodId]!;
       await actions.recordFoodEntry(
         date: '2026-11-17',
         time: '07:30',
@@ -346,7 +343,7 @@ void main() {
       name: 'Soup',
       nutrients: const Nutrients({'energy_kcal': 300}),
     );
-    var entry = FoodDiary.fromEvents(state.eventLog!.events).entries.single;
+    var entry = FoodDiary.of(state).entries.single;
 
     final same = await actions.changeQuickEntry(
       entry,
@@ -364,7 +361,7 @@ void main() {
       date: entry.date,
       time: '13:30',
     );
-    entry = FoodDiary.fromEvents(state.eventLog!.events).entries.single;
+    entry = FoodDiary.of(state).entries.single;
     expect(entry.time, '13:30');
 
     // Logged on the wrong day: moved to the day before.
@@ -376,7 +373,7 @@ void main() {
       date: dayBefore,
       time: entry.time,
     );
-    final diary = FoodDiary.fromEvents(state.eventLog!.events);
+    final diary = FoodDiary.of(state);
     expect(diary.entriesOn(dayBefore).single.name, 'Soup');
     expect(diary.entriesOn(entry.date), isEmpty);
   });
@@ -394,7 +391,7 @@ void main() {
       );
       foodId = event.id;
     });
-    final food = FoodDiary.fromEvents(appState.eventLog!.events).foods[foodId]!;
+    final food = FoodDiary.of(appState).foods[foodId]!;
 
     await tester.pumpWidget(
       MaterialApp(
@@ -456,10 +453,7 @@ void main() {
     });
     await tester.pump();
 
-    final food = FoodDiary.fromEvents(appState.eventLog!.events)
-        .foods
-        .values
-        .single;
+    final food = FoodDiary.of(appState).foods.values.single;
     expect(food.serving, isNull);
     expect(food.nutrientsPer100.energyKcal, 389);
   });

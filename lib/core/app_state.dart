@@ -6,6 +6,7 @@ library;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../modules/all_modules.dart';
 import 'dates.dart';
 import 'demo/demo_plan.dart';
 import 'events/event.dart';
@@ -23,6 +24,7 @@ import 'storage/local_data_folder.dart';
 import 'storage/memory_data_folder.dart';
 import 'storage/settings_file.dart';
 import 'storage/system_time_zone.dart';
+import 'tables/object_table.dart';
 
 /// Holds the app-wide state and tells listening screens when it changes.
 ///
@@ -66,6 +68,12 @@ class AppState extends ChangeNotifier {
   String? _dataFolderDescription;
   EventWriter? _eventWriter;
   EventLog? _eventLog;
+  // The object tables (see [objectTable]), by file name.
+  Map<String, ObjectTable> _tables = {};
+  // The last save of a table, which the next one waits for, so saves
+  // happen one at a time, in order (see [saveTableRow]). Null before the
+  // first: the chain starts where the first save is made.
+  Future<void>? _previousTableSave;
   String? _errorMessage;
 
   // The device's IANA time zone, written into each new event; null if
@@ -245,6 +253,74 @@ class AppState extends ChangeNotifier {
     await reloadEvents();
   }
 
+  /// The object table of [spec] (such as the food list), as last read
+  /// or saved; empty before the data folder is read.
+  ObjectTable objectTable(TableSpec spec) =>
+      _tables[spec.fileName] ?? ObjectTable.empty(spec);
+
+  /// Saves [fields] as a row of the table of [spec]: a new row, or the
+  /// row of the same id changed (only the columns given change). The
+  /// app stamps when and on which device (see `stampRow`). Saves are
+  /// made one at a time, in order. Throws [DataFolderException] if the
+  /// table cannot be saved; it is then left as it was.
+  Future<Map<String, String>> saveTableRow(
+    TableSpec spec,
+    Map<String, String> fields,
+  ) {
+    final previous = _previousTableSave ?? Future<void>.value();
+    final thisSave = previous.then((_) async {
+      final dataFolder = _requireDataFolder();
+      final settings = _settings;
+      if (settings == null) {
+        throw DataFolderException('Please choose a data folder first.');
+      }
+      final table = objectTable(spec);
+      final now = DateTime.now();
+      final row = stampRow(
+        fields,
+        before: table.rows[fields[spec.idColumn]],
+        now: now,
+        deviceId: settings.deviceId,
+      );
+      final changed = table.withRow(row);
+      await saveObjectTable(dataFolder, changed, now: now);
+      _tables = {..._tables, spec.fileName: changed};
+      // Values worked out from this module are built again.
+      _derivedValues.removeWhere(
+        (key, _) => _derivedModules[key] == spec.module,
+      );
+      notifyListeners();
+      return row;
+    });
+    _previousTableSave = thisSave.then<void>((_) {}, onError: (Object _) {});
+    return thisSave;
+  }
+
+  /// Reads every module's object table, gathering in sync conflict
+  /// copies, and adds once any rows kept as events in an older layout.
+  Future<void> _readTables(DataFolder dataFolder, List<Event> events) async {
+    final now = DateTime.now();
+    final tables = <String, ObjectTable>{};
+    for (final module in allModules) {
+      for (final spec in module.tables) {
+        var table = await readObjectTable(dataFolder, spec, now: now);
+        final missing = [
+          for (final row in module.rowsFromEvents(spec, events))
+            if (!table.rows.containsKey(row[spec.idColumn])) row,
+        ];
+        if (missing.isNotEmpty) {
+          for (final row in missing) {
+            table = table.withRow(row);
+          }
+          await saveObjectTable(dataFolder, table, now: now);
+        }
+        tables[spec.fileName] = table;
+      }
+    }
+    _tables = tables;
+    _derivedValues.clear();
+  }
+
   /// Reads the data again, for example after a sync: first gathers any
   /// conflict copy or older per-device file into the two data files
   /// (see `gatherEventFiles`), then reads them. Also makes this month's
@@ -257,7 +333,9 @@ class AppState extends ChangeNotifier {
     }
     try {
       await gatherEventFiles(dataFolder, DateTime.now());
-      _eventLog = await readEventLog(dataFolder);
+      final eventLog = await readEventLog(dataFolder);
+      await _readTables(dataFolder, eventLog.events);
+      _eventLog = eventLog;
       _clearFolderProblem();
     } on DataFolderException catch (error) {
       _setFolderProblem('Could not read the data folder: ${error.message}');

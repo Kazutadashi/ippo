@@ -31,7 +31,7 @@ void main() {
 
   File events(String name) => File('${folder.path}/events/$name');
 
-  test('older per-device files are gathered into the two files', () async {
+  test('older per-device files are gathered into the event file', () async {
     const a = '01900000-0000-7000-8000-0000000000a1';
     const b = '01900000-0000-7000-8000-0000000000b2';
     const food = '01900000-0000-7000-8000-0000000000f3';
@@ -55,9 +55,9 @@ void main() {
       Directory('${folder.path}/events')
           .listSync()
           .map((file) => file.path.split('/').last),
-      unorderedEquals(['events.jsonl', 'foods.jsonl']),
+      ['events.jsonl'],
     );
-    expect(events('foods.jsonl').readAsStringSync(), contains(food));
+    expect(events('events.jsonl').readAsStringSync(), contains(food));
     expect(events('events.jsonl').readAsStringSync(), contains(a));
     expect(events('events.jsonl').readAsStringSync(), contains(b));
     // The originals, whole (even the line that is not an event), are in

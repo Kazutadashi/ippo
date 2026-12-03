@@ -28,8 +28,8 @@ def main():
     export.add_argument("--no-parquet", action="store_true", help="write CSV only")
     share = commands.add_parser(
         "share-foods",
-        help="write your food list to share: foods.jsonl (for Ippo), foods.csv and "
-        "datapackage.json (a Frictionless Data Package), without device names, ids or times",
+        help="write your food list to share: foods.csv and datapackage.json (a "
+        "Frictionless Data Package), without device names, ids or times",
     )
     share.add_argument("folder", help="the data folder (the one holding events/)")
     share.add_argument("out", help="the folder to write the files into")
@@ -38,7 +38,7 @@ def main():
     data = load(arguments.folder)
     print(data.summary())
     if arguments.command == "share-foods":
-        count = write_shared_foods(data.events, arguments.out)
+        count = write_shared_foods(data.events, arguments.out, data.food_table)
         print(f"wrote {count} foods to {arguments.out}")
     if arguments.command == "export":
         parquet = False if arguments.no_parquet else None

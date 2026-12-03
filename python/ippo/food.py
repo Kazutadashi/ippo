@@ -58,16 +58,50 @@ def nutrient_columns(nutrient_dicts):
     return NUTRIENTS + sorted(found - set(NUTRIENTS))
 
 
-def foods(events):
+def foods(events, food_table=()):
     """One row per food in your list, including deleted ones.
+
+    The food list is ``tables/foods.csv`` (``food_table``, its rows as
+    read by :func:`ippo.tables.read_table`). Foods kept as events in an
+    older layout (``food_created`` and changes) are added for any food
+    the table lacks, as in the app.
 
     Columns: ``food_id``, ``name``, ``measured_in`` (``"g"`` or
     ``"ml"``), ``serving_unit``, ``serving_count``, ``serving_amount``
     (for example 9 "chips" weigh 28 g), one ``<nutrient>_per_100``
     column per nutrient, ``ingredients`` (as on the label), ``deleted``,
-    ``recorded_utc``.
+    ``recorded_utc`` (when the food was made).
     """
-    things = collect_things(events, "food", "food_created", "food")
+    things = []
+    in_table = set()
+    for row in food_table:
+        per_100 = {
+            column[: -len("_per_100")]: _from_text(value)
+            for column, value in row.items()
+            if column.endswith("_per_100") and value != ""
+        }
+        serving = None
+        if row.get("serving_unit"):
+            serving = {
+                "unit": row.get("serving_unit"),
+                "count": _from_text(row.get("serving_count")),
+                "amount": _from_text(row.get("serving_amount")),
+            }
+        things.append({
+            "id": row.get("food_id"),
+            "name": row.get("name") or None,
+            "measured_in": row.get("measured_in") or None,
+            "nutrients_per_100": per_100,
+            "serving": serving,
+            "ingredients": row.get("ingredients") or None,
+            "deleted": row.get("deleted") == "true",
+            "recorded_utc": pd.to_datetime(row.get("created_at") or None, utc=True, errors="coerce"),
+        })
+        in_table.add(row.get("food_id"))
+    things += [
+        thing for thing in collect_things(events, "food", "food_created", "food")
+        if thing["id"] not in in_table
+    ]
     nutrients_list = nutrient_columns(_dict(food.get("nutrients_per_100")) for food in things)
     rows = []
     for food in things:
@@ -228,6 +262,14 @@ def _number(value):
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return value
     return float("nan")
+
+
+def _from_text(text):
+    """The number written in a table cell, or NaN if it holds none."""
+    try:
+        return float(text)
+    except (TypeError, ValueError):
+        return float("nan")
 
 
 def _dict(value):
